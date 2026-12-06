@@ -19,6 +19,8 @@ When a restart is necessary, restart the existing app process using its current 
 
 Use four spaces for Python and two spaces for TypeScript/TSX. Keep Python modules and functions in `snake_case`; React components and component files use `PascalCase`; frontend utilities use `camelCase`. Name tests `test_*.py`, `*.test.ts`, or `*.spec.ts` according to the existing suite. Follow nearby formatting and typing patterns. Treat `src/tofscope/static/` as build output; edit `frontend/` sources and regenerate assets instead of changing bundled files by hand.
 
+In documentation prose, refer to the interface as “the Explore view” or use another descriptive noun such as “the Explore workspace.” Use “Explore” by itself when quoting the tab label.
+
 ## Testing
 
 Run the focused test closest to a change, then the relevant broader suite. Scientific changes should preserve original-resolution calculations and include numerical assertions. UI behavior changes should include frontend or browser coverage when practical. The README lists full source, distribution, and container checks.

@@ -324,32 +324,38 @@ export function App() {
           </button>
         </main>
       )}
-      {analyses.map((a) => (
-        <div key={`${a.id}:${a.dataset.generation}`} hidden={a.id !== active}>
-          <ExploreScreen
-            initial={a}
-            active={a.id === active}
-            onStatus={reportStatus}
-            saveRequest={saveRequest?.id === a.id ? saveRequest.serial : 0}
-            onSaved={(latest) => {
-              reportStatus(latest, statuses[latest.id]?.draft || false, false);
-              if (
-                pendingAction?.id === latest.id &&
-                latest.saved_revision === latest.revision &&
-                !statuses[latest.id]?.draft
-              )
-                void perform(pendingAction, latest);
-            }}
-            onSaveDismiss={() => {
-              if (pendingAction?.id === a.id) {
-                setPendingAction(null);
-                setConfirming(false);
-                setSaveRequest(null);
-              }
-            }}
-          />
-        </div>
-      ))}
+      {session &&
+        analyses.map((a) => (
+          <div key={`${a.id}:${a.dataset.generation}`} hidden={a.id !== active}>
+            <ExploreScreen
+              initial={a}
+              imageCache={session}
+              active={a.id === active}
+              onStatus={reportStatus}
+              saveRequest={saveRequest?.id === a.id ? saveRequest.serial : 0}
+              onSaved={(latest) => {
+                reportStatus(
+                  latest,
+                  statuses[latest.id]?.draft || false,
+                  false,
+                );
+                if (
+                  pendingAction?.id === latest.id &&
+                  latest.saved_revision === latest.revision &&
+                  !statuses[latest.id]?.draft
+                )
+                  void perform(pendingAction, latest);
+              }}
+              onSaveDismiss={() => {
+                if (pendingAction?.id === a.id) {
+                  setPendingAction(null);
+                  setConfirming(false);
+                  setSaveRequest(null);
+                }
+              }}
+            />
+          </div>
+        ))}
       <footer className="app-credit">
         <a
           className="datasophos-credit"

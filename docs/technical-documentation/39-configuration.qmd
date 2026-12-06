@@ -93,6 +93,32 @@ those budgets, lower `response_bytes` too, leaving room for analysis data and co
 The `allow_writes` and `allow_unverified_native` settings both default to `false`. They guard experimental native
 acquisition writes; the supported **Save as…** workflow creates a separate copy instead.
 
+## Browser image cache {#browser-image-cache}
+
+The Explore view keeps two image caches for each open analysis. SE images and SIMS ion maps share one cache,
+while the front projections share another. The same pixel budget applies independently to each cache. Smaller views
+let more images fit in the budget.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `image_cache_pixels` | `4000000` | Maximum total pixels per cache, counted as width × height for each image or projection. |
+
+When the pixel budget is exceeded, the browser discards the least recently used view first.
+It keeps the latest image even if that image alone exceeds the pixel budget. A larger budget can keep
+more full-width projections available when switching signals and increases the amount of browser memory
+those views can use.
+
+Add this positive integer setting under the existing `[tofscope]` table in your
+[configuration file](#configuration-sources) to change the default. This example reduces
+the pixel budget per cache.
+
+```toml
+[tofscope]
+image_cache_pixels = 2000000
+```
+
+Restart ToFScope and reload the browser tab after editing the file.
+
 ## Inspect the effective configuration
 
 The `tofscope doctor` command loads the configuration and verifies packaged frontend assets. The report lists loaded configuration files in precedence order, or says none were loaded. The `--json` option prints the effective settings and `config_files` as JSON. It reports configuration and asset errors but does not diagnose every startup problem. The `/healthz` and `/readyz` endpoints provide service health checks.

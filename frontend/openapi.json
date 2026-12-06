@@ -2196,6 +2196,10 @@
             "title": "Csrf",
             "type": "string"
           },
+          "image_cache_pixels": {
+            "title": "Image Cache Pixels",
+            "type": "integer"
+          },
           "initial_file": {
             "anyOf": [
               {
@@ -2213,6 +2217,7 @@
           }
         },
         "required": [
+          "image_cache_pixels",
           "owner",
           "csrf"
         ],

@@ -1,13 +1,13 @@
 {
   "assets": {
-    "assets/VtkScene-BS8mCaNP.js": "563e236b8ad43b196e02f458c881266e576c09c3c5e699c6da4252a4ca7784f0",
+    "assets/VtkScene-DTiDW07D.js": "7532541664265e82ecf9aa628c3c64e7df549eef14ff494e29a58e69e38b7a55",
     "assets/datasophos-wordmark.png": "d727f11ef2aa8fe9b0d7780d28e33e0785956ca7f38a23c90c594d56253fad04",
     "assets/favicon.svg": "dcdec3e4480df28e57a9d9fa123347d551765651ab764bb53ec7f13f74f1e3f2",
-    "assets/index-B0OJjk8Z.js": "c26cb91be717e510ac75652091b0a321df32df5a0360312cc3eb9b6516516840",
     "assets/index-BZ7sfgZr.css": "6b82723aeab144e08665f131fcd9bd248bded510d7538252a8b2b99c2499f301",
-    "index.html": "5044ac7255a5ac45bdd0112c385015668d062bf87ca690d8d1c94107680dc8fe",
+    "assets/index-Crv19tfO.js": "bd1ff03065c9bac5d528b2459469457c62c4b7bfe1c61910cfa96413f259cd41",
+    "index.html": "a64782a2ce0c5defac3193ff70203fc592d49ae407016d9c859049bc0d222072",
     "licenses/matplotlib.txt": "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc"
   },
-  "source_sha256": "3b45477b71326e8d19baef55407ad1218c08ff8ef9e360b3113e6477cc10c4fb",
+  "source_sha256": "47d319e4a8c7497c9cb7f90aaf8e5ecb073bde4a7954010cb2e7b027cf472aa9",
   "version": "0.5.0"
 }

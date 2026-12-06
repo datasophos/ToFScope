@@ -256,7 +256,15 @@ export function PlotPanel({
   const rangeHigh = panel?.intensity_range[1];
   useEffect(() => {
     updateChart();
-  }, [panel?.content_version, rangeLow, rangeHigh, zoom, stageSize, yScale]);
+  }, [
+    panel?.content_version,
+    panel?.palette,
+    rangeLow,
+    rangeHigh,
+    zoom,
+    stageSize,
+    yScale,
+  ]);
   return (
     <section
       className={`plot-panel ${maximized ? "maximized" : ""}`}

@@ -19,6 +19,27 @@ test("colormaps are selectable and restored, image selections have contrasting e
     await selector.click();
     await page.getByRole("option", { name, exact: true }).click();
   };
+  const ion = page.getByTestId("panel-ion");
+  const projection = page.getByTestId("panel-front");
+  const canvasImage = (panel: typeof ion) =>
+    panel
+      .locator("canvas")
+      .first()
+      .evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+  await expect(ion).toHaveAttribute("data-palette", "viridis");
+  await expect(projection).toHaveAttribute("data-palette", "viridis");
+  const initialIon = await canvasImage(ion);
+  const initialProjection = await canvasImage(projection);
+  const imageRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const panels = url.searchParams.get("panels")?.split(",");
+    if (
+      url.pathname.endsWith("/data") &&
+      (panels?.includes("ion") || panels?.includes("front"))
+    )
+      imageRequests.push(request.url());
+  });
   await choose("Cividis");
   await expect(page.getByTestId("panel-ion")).toHaveAttribute(
     "data-palette",
@@ -28,11 +49,14 @@ test("colormaps are selectable and restored, image selections have contrasting e
     "data-palette",
     "cividis",
   );
+  await expect.poll(() => canvasImage(ion)).not.toBe(initialIon);
+  await expect.poll(() => canvasImage(projection)).not.toBe(initialProjection);
   await choose("Magma");
   await expect(page.getByTestId("panel-ion")).toHaveAttribute(
     "data-palette",
     "magma",
   );
+  expect(imageRequests).toEqual([]);
   const state = await page.evaluate(
     async () => (await (await fetch("/api/v1/analyses")).json())[0],
   );

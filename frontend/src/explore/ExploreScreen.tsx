@@ -7,7 +7,7 @@ import {
   coordinateToFrame,
 } from "../calibration/coordinates";
 import { useEffect, useEffectEvent, useState } from "react";
-import { useAnalysis } from "../app/useAnalysis";
+import { useAnalysis, type ImageCacheSettings } from "../app/useAnalysis";
 import { hasChanges } from "../app/changes";
 import { download, type Analysis, type Command } from "../api/client";
 import { PlotPanel } from "../plots/PlotPanel";
@@ -38,6 +38,7 @@ import {
 } from "./selection";
 export function ExploreScreen({
   initial,
+  imageCache,
   active,
   onStatus,
   onSaved,
@@ -45,6 +46,7 @@ export function ExploreScreen({
   saveRequest = 0,
 }: {
   initial: Analysis;
+  imageCache: ImageCacheSettings;
   active: boolean;
   onStatus: (a: Analysis, draft: boolean, busy: boolean) => void;
   onSaved: (a: Analysis) => void;
@@ -62,7 +64,7 @@ export function ExploreScreen({
     pendingPanels,
     pendingCommands,
     panelStates,
-  } = useAnalysis(initial);
+  } = useAnalysis(initial, imageCache);
   const editor = useSignalEditor(a, refresh);
   const spectrum = useSubvolumeSpectrum(a);
   const spectrumCurrent =
