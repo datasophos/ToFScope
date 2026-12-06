@@ -2,7 +2,7 @@ name: Reconcile documentation previews
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, closed]
+    types: [closed]
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
