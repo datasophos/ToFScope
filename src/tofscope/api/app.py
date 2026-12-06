@@ -254,14 +254,18 @@ def create_app(settings, services=None, bootstrap_secret=None):
             raise HTTPException(503, "Frontend assets are unavailable.")
         return {"ready": True, "version": __version__}
 
+    image_cache = {
+        "image_cache_bytes": settings.image_cache_bytes,
+    }
+
     @app.post("/api/v1/auth/bootstrap", response_model=SessionInfo)
     def bootstrap(body: Bootstrap, request: Request, response: Response):
-        return app.state.auth.exchange(request, body.secret, response)
+        return {**app.state.auth.exchange(request, body.secret, response), **image_cache}
 
     @app.get("/api/v1/auth/session", response_model=SessionInfo)
     def session(request: Request, o=Depends(owner)):
         entry = app.state.auth.sessions.get(request.cookies.get("tofscope_session", ""))
-        return {"owner": o, "csrf": entry[1] if entry else ""}
+        return {"owner": o, "csrf": entry[1] if entry else "", **image_cache}
 
     @app.get('/api/v1/locations', response_model=FolderLocations)
     def folder_locations(o=Depends(owner), s=Depends(svc)):

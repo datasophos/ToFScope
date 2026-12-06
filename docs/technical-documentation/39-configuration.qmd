@@ -93,6 +93,45 @@ those budgets, lower `response_bytes` too, leaving room for analysis data and co
 The `allow_writes` and `allow_unverified_native` settings both default to `false`. They guard experimental native
 acquisition writes; the supported **Save as…** workflow creates a separate copy instead.
 
+## Browser image cache {#browser-image-cache}
+
+The Explore view keeps one image cache per open analysis. SIMS ion maps, SE images, and XZ and YZ
+front projections share the same memory budget.
+
+Images in the cache are keyed by the analysis ID, acquisition file version, view type, and
+linear or log intensity scale. The other inputs depend on the view:
+
+- **SIMS ion map.** The key includes the selected signal, its name, recipe and computed result,
+  the depth selection, and the field of view.
+- **SE image.** The key uses the effective frame range after applying the selected signal's
+  frame coverage. Signals that resolve to the same frame range share the SE image.
+- **Front projection.** The key includes the selected signal, its name, recipe and computed result,
+  the ROI, the XZ or YZ orientation, the field of view, and the depth-axis settings (frame or depth
+  coordinates, calibration, and units). Selecting a frame or range moves the overlay on the existing
+  projection.
+
+Changing the ROI affects the front projection key only. Changing the SIMS colormap reuses the cached image data and redraws it with the selected colors rather than reloading the data from disk.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `image_cache_bytes` | `134217728` (128 MiB) | Estimated memory budget per cache, including image data, row arrays, and coordinates. |
+
+When the estimated size exceeds the budget, the browser discards the least recently used view first.
+The cache keeps the currently displayed image and front projection even if their combined size exceeds the budget.
+A larger budget increases the amount of browser memory the application uses, but makes
+the app more responsive when switching between different views..
+
+Add this positive integer setting under the existing `[tofscope]` table in your
+[configuration file](#configuration-sources) to change the default. This example reduces
+the memory budget per cache.
+
+```toml
+[tofscope]
+image_cache_bytes = 33554432 # 32 MiB
+```
+
+Restart ToFScope and reload the browser tab after editing the file.
+
 ## Inspect the effective configuration
 
 The `tofscope doctor` command loads the configuration and verifies packaged frontend assets. The report lists loaded configuration files in precedence order, or says none were loaded. The `--json` option prints the effective settings and `config_files` as JSON. It reports configuration and asset errors but does not diagnose every startup problem. The `/healthz` and `/readyz` endpoints provide service health checks.

@@ -34,6 +34,7 @@ class Settings:
     user_bytes: int = 1024**5
     analysis_bytes: int = 1024**5
     response_bytes: int = 1024**4
+    image_cache_bytes: int = 128 * 1024**2
     analyses_per_user: int = 8
     analyses_global: int = 32
     jobs_per_analysis: int = 4

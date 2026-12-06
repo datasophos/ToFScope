@@ -1331,6 +1331,8 @@ export interface components {
     SessionInfo: {
       /** Csrf */
       csrf: string;
+      /** Image Cache Bytes */
+      image_cache_bytes: number;
       /** Initial File */
       initial_file?: string | null;
       /** Owner */

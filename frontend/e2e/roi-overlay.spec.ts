@@ -235,6 +235,25 @@ test("front projection switches between XZ and YZ", async ({ page }) => {
     name: "Switch to Y-Z projection",
   });
   await expect(toggle).toHaveText("XZ");
+  await expect(panel).toHaveAttribute("data-x-axis", /X/);
+  const fullProjection = await panel.getAttribute("data-content-version");
+  await page.getByRole("button", { name: /^ROI:/ }).click();
+  await page.getByLabel("ROI x first", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Apply ROI", exact: true }).click();
+  await expect(panel).not.toHaveAttribute(
+    "data-content-version",
+    fullProjection!,
+  );
+
+  const projectionRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname.endsWith("/data") &&
+      url.searchParams.get("panels")?.split(",").includes("front")
+    )
+      projectionRequests.push(request.url());
+  });
   await toggle.click();
   await expect(
     panel.getByRole("button", { name: "Switch to X-Z projection" }),
@@ -242,6 +261,9 @@ test("front projection switches between XZ and YZ", async ({ page }) => {
   await expect(panel).toHaveAttribute("data-x-axis", /Y/);
   await panel.getByRole("button", { name: "Switch to X-Z projection" }).click();
   await expect(panel).toHaveAttribute("data-x-axis", /X/);
+  await toggle.click();
+  await expect(panel).toHaveAttribute("data-x-axis", /Y/);
+  expect(projectionRequests).toHaveLength(1);
 });
 
 test("YZ projection refreshes when the ROI X bounds change", async ({

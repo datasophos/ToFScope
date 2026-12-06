@@ -106,7 +106,7 @@ at <https://datasophos.github.io/ToFScope/>. Local builds do not change reposito
 ### Pull request previews
 
 The Git-connected Cloudflare Pages project `tofscope-docs` builds branch previews separately from the GitHub Pages
-production site. These builds are controlled by the workflow in `.github/workflows/cloudflare-previews.yml`. Its root
+production site. Cloudflare Pages controls these builds. The project's root
 directory is the repository root, build command is `sh scripts/build_cloudflare_docs.sh`, and
 output directory is `great-docs/_site`. Its build variables are `PYTHON_VERSION=3.12` and `SKIP_DEPENDENCY_INSTALL=1`.
 The script installs documentation dependencies, checks local links, and adds a `noindex` header. Documentation builds fall back to the public GitHub release feed if the releases API is unavailable, and fail if no changelog is produced. The fallback checks each release page to exclude tags without published releases. Automatic Cloudflare
@@ -119,7 +119,8 @@ branches in the same repository; it does not automatically create them for pull 
 
 Cloudflare posts its `pages.dev` preview links directly to pull requests. When a pull request closes, the cleanup
 workflow requests deletion of its branch's preview deployments, unless another open pull request uses that branch.
-It runs on pull request events and every 15 minutes to retry cleanup. Cloudflare documents restrictions on deleting
+The cleanup workflow (`.github/workflows/cloudflare-previews.yml`) runs when a pull request closes, every 15 minutes
+to retry cleanup, and on manual dispatch. Cloudflare documents restrictions on deleting
 the latest branch deployment; check the workflow if deletion is rejected. Preview URLs remain available until their
 deployments are deleted. They are public and return a `noindex` header.
 

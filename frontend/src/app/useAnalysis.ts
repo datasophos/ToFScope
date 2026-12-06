@@ -6,15 +6,26 @@ import {
   type Analysis,
   type Data,
   type Command,
+  type Session,
 } from "../api/client";
 import { CommandQueue } from "../api/commandQueue";
-export function useAnalysis(initial: Analysis) {
+import { frontProjectionKey, ionImageKey } from "./imagePanelKeys";
+import { ImagePanelCache } from "./imagePanelCache";
+
+export type ImageCacheSettings = Pick<Session, "image_cache_bytes">;
+
+export function useAnalysis(
+  initial: Analysis,
+  // A running server can serve rebuilt assets before its API has been restarted.
+  { image_cache_bytes = 128 * 1024 ** 2 }: Partial<ImageCacheSettings>,
+) {
   const [state, setState] = useState(initial),
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState("");
   const [pendingPanels, setPendingPanels] = useState(new Set<string>());
   const [pendingCommands, setPendingCommands] = useState(0);
   const [panelStates, setPanelStates] = useState<Record<string, Analysis>>({});
+  const images = useRef(new ImagePanelCache());
   const current = useRef(initial),
     mounted = useRef(true),
     loading = useRef(false),
@@ -41,11 +52,48 @@ export function useAnalysis(initial: Analysis) {
     try {
       const a = await request<Analysis>(`/analyses/${initial.id}`);
       accept(a);
+      if (!mounted.current || a.revision !== current.current.revision) return;
       if (dataRef.current?.revision === a.revision) return;
+      const keys = {
+        ion: `ion:${ionImageKey(a)}`,
+        front: `front:${frontProjectionKey(a)}`,
+      };
       const before = prepared.current;
       const parts: string[] = [];
+      const reused: Data["panels"] = {};
+      for (const name of ["ion", "front"] as const) {
+        const panel = images.current.get(keys[name]);
+        if (!panel) {
+          parts.push(name);
+          continue;
+        }
+        reused[name] = panel;
+        if (name === "ion" && a.display.image === "se") {
+          const signal = a.signals.find((s) => s.id === a.image_signal_id);
+          // SE pixels are independent of the selected signal, but panel metadata follows it.
+          reused.ion = {
+            ...panel,
+            signal_id: signal?.id,
+            signal_name: signal?.name,
+            signal_version: signal?.recipe_version,
+          };
+        } else if (panel.palette !== a.display.colormap) {
+          reused[name] = { ...panel, palette: a.display.colormap };
+        }
+      }
+      if (dataRef.current && Object.keys(reused).length) {
+        dataRef.current = {
+          ...dataRef.current,
+          panels: { ...dataRef.current.panels, ...reused },
+        };
+        setData(dataRef.current);
+        setPanelStates((old) => ({
+          ...old,
+          ...Object.fromEntries(Object.keys(reused).map((key) => [key, a])),
+        }));
+      }
       if (!before || before.dataset.generation !== a.dataset.generation)
-        parts.push("spectrum", "ion", "front", "profile");
+        parts.push("spectrum", "profile");
       else {
         const different = (x: unknown, y: unknown) =>
           JSON.stringify(x) !== JSON.stringify(y);
@@ -56,23 +104,6 @@ export function useAnalysis(initial: Analysis) {
             different(before.depth_anchors, a.depth_anchors) ||
             before.depth_unit !== a.depth_unit ||
             before.depth_coordinates !== a.depth_coordinates;
-        if (
-          active ||
-          different(before.depth, a.depth) ||
-          before.display.colormap !== a.display.colormap ||
-          before.display.log !== a.display.log ||
-          before.display.image !== a.display.image
-        )
-          parts.push("ion");
-        if (
-          active ||
-          geometry ||
-          different(before.roi, a.roi) ||
-          before.display.front_orientation !== a.display.front_orientation ||
-          before.display.colormap !== a.display.colormap ||
-          before.display.log !== a.display.log
-        )
-          parts.push("front");
         if (
           active ||
           geometry ||
@@ -87,7 +118,7 @@ export function useAnalysis(initial: Analysis) {
         )
           parts.push("profile");
       }
-      if (parts.length) setPendingPanels(new Set(parts));
+      setPendingPanels(new Set(parts));
       const d = parts.length
         ? await request<Data>(
             `/analyses/${a.id}/data?panels=${parts.join(",")}`,
@@ -104,6 +135,16 @@ export function useAnalysis(initial: Analysis) {
         d.revision === a.revision &&
         d.revision === current.current.revision
       ) {
+        for (const name of ["ion", "front"] as const) {
+          const panel = d.panels[name];
+          if (!panel) continue;
+          images.current.set(
+            keys[name],
+            panel,
+            image_cache_bytes,
+            keys[name === "ion" ? "front" : "ion"],
+          );
+        }
         const merged = {
           ...d,
           panels: { ...dataRef.current?.panels, ...d.panels },
@@ -123,7 +164,7 @@ export function useAnalysis(initial: Analysis) {
     } finally {
       loading.current = false;
     }
-  }, [initial.id, accept]);
+  }, [initial.id, accept, image_cache_bytes]);
   useEffect(() => {
     mounted.current = true;
     let view: string | undefined,

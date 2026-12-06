@@ -6,6 +6,12 @@ test("old image data keeps its own label during a delayed signal switch", async 
   await page.setExtraHTTPHeaders({
     "x-tofscope-user": `signal-race-${Date.now()}`,
   });
+  await page.route("**/api/v1/auth/session", async (route) => {
+    const response = await route.fetch();
+    const session = await response.json();
+    delete session.image_cache_bytes;
+    await route.fulfill({ response, json: session });
+  });
   await page.goto("/");
   await page
     .getByRole("button", { name: "Open TOFexplorer (.h5) file" })
@@ -46,6 +52,38 @@ test("old image data keeps its own label during a delayed signal switch", async 
   await expect(ion.locator(".plot-status")).not.toContainText("Updating");
   await expect(row.getByRole("radio")).toBeChecked();
   expect(await ion.locator(".plot-status").innerText()).not.toEqual(before);
+
+  const firstSignal = page.getByTestId("signal-row").first().getByRole("radio");
+  const profileResponse = () =>
+    page.waitForResponse((response) =>
+      (new URL(response.url()).searchParams.get("panels") ?? "")
+        .split(",")
+        .includes("profile"),
+    );
+  const returning = profileResponse();
+  await firstSignal.click();
+  expect(
+    new URL((await returning).url()).searchParams.get("panels"),
+  ).not.toContain("ion");
+  expect(
+    new URL((await returning).url()).searchParams.get("panels"),
+  ).not.toContain("front");
+  await expect(ion.locator(".plot-status")).toHaveText(before);
+
+  await page.getByRole("button", { name: "Close Manage signals" }).click();
+  await ion.getByRole("button", { name: "Image display settings" }).click();
+  await page.getByLabel("Image", { exact: true }).selectOption("se");
+  await expect(
+    ion.getByRole("heading", { name: "SE Image", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close Image display" }).click();
+  await manageSignals(page);
+  const switching = profileResponse();
+  await row.getByRole("radio").click();
+  expect(
+    new URL((await switching).url()).searchParams.get("panels"),
+  ).not.toContain("ion");
+  await expect(ion.locator(".plot-status")).not.toContainText("Updating");
 });
 
 test("a stale open draft cannot overwrite a newer completed edit from another view", async ({
