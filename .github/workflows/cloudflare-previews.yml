@@ -1,8 +1,8 @@
 name: Reconcile documentation previews
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:

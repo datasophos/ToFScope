@@ -117,10 +117,11 @@ Preview builds watch `docs/*`, `great-docs.yml`, `index.qmd`, the documentation 
 documentation pull request does not refresh the preview. Cloudflare attaches preview URLs to pull requests from
 branches in the same repository; it does not automatically create them for pull requests from forks.
 
-Cloudflare posts its `pages.dev` preview links directly to pull requests. When a pull request closes, the cleanup
-workflow requests deletion of its branch's preview deployments, unless another open pull request uses that branch.
-The cleanup workflow (`.github/workflows/cloudflare-previews.yml`) runs when a pull request closes, every 15 minutes
-to retry cleanup, and on manual dispatch. Cloudflare documents restrictions on deleting
+Cloudflare posts its `pages.dev` preview links directly to pull requests. The cleanup workflow requests deletion of
+closed pull requests' branch preview deployments, unless another open pull request uses the branch. The workflow
+(`.github/workflows/cloudflare-previews.yml`) runs on pushes to `main`, every 15 minutes, and on manual dispatch.
+Closed pull requests are cleaned up on a subsequent run; scheduled runs also handle pull requests closed without merging.
+Cloudflare documents restrictions on deleting
 the latest branch deployment; check the workflow if deletion is rejected. Preview URLs remain available until their
 deployments are deleted. They are public and return a `noindex` header.
 
