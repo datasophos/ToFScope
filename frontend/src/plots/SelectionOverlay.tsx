@@ -15,7 +15,7 @@ type Props = {
   markers?: number[];
   onSelect: (bounds: number[]) => void;
   onClick?: (x: number, y: number, unitsPerPixel: number) => void;
-  onZoom?: (range: Range) => void;
+  onZoom?: (range: Range, gesture?: "drag") => void;
   mode?: "x" | "xy" | "y";
   label?: string;
   reverseY?: boolean;
@@ -277,7 +277,7 @@ export function SelectionOverlay({
         // Without a picking action, clicks must not collapse zoom or selection bounds.
         if (isClick) return;
         const b = gestureBounds(d, end, mode, xRange, yRange);
-        if (d.selectionMode === "zoom") onZoom?.([b[0], b[1]]);
+        if (d.selectionMode === "zoom") onZoom?.([b[0], b[1]], "drag");
         else onSelect(b);
       }}
     >

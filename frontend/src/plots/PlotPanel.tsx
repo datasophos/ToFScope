@@ -16,6 +16,7 @@ import {
   type ChartData,
 } from "./selectedRenderer";
 import { SelectionOverlay, type Range } from "./SelectionOverlay";
+import { fitIntensityRange } from "./intensityRange";
 import { HelpHeading } from "../components/HelpButton";
 import { CurveMarker } from "../components/CurveMarker";
 import { curveStyle, imageWithLegend, type LegendEntry } from "./curveStyle";
@@ -23,7 +24,7 @@ const imageInsets = plotInsets("image");
 export function PlotToolbarIcon({
   action,
 }: {
-  action: "reset" | "save" | "pan";
+  action: "reset" | "save" | "pan" | "fit-y";
 }) {
   return (
     <svg
@@ -39,6 +40,8 @@ export function PlotToolbarIcon({
     >
       {action === "pan" ? (
         <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+      ) : action === "fit-y" ? (
+        <path d="M6 3h12M6 21h12M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3" />
       ) : action === "reset" ? (
         <>
           <g strokeOpacity="0.4">
@@ -119,11 +122,19 @@ export function PlotPanel({
   };
 }) {
   const isSpectrum = name === "spectrum" || spectrumLog !== undefined;
+  const fitYLabel = isSpectrum
+    ? "Fit Y to visible peaks"
+    : "Fit Y to visible traces";
   const body = useRef<HTMLDivElement>(null),
     element = useRef<HTMLDivElement>(null),
     chart = useRef<ChartHandle | null>(null);
   const [stageSize, setStageSize] = useState(0);
   const [zoom, setZoom] = useState<Range | null>(null);
+  const [intensityWindow, setIntensityWindow] = useState<Range | null>(null);
+  const resetZoom = () => {
+    setZoom(null);
+    setIntensityWindow(null);
+  };
   const [panning, setPanning] = useState(false);
   const panModifier = usePanModifier();
   const [hovered, setHovered] = useState(false);
@@ -158,7 +169,7 @@ export function PlotPanel({
     useState(coordinateKey);
   if (coordinateKey !== previousCoordinateKey) {
     setPreviousCoordinateKey(coordinateKey);
-    setZoom(null);
+    resetZoom();
   }
   const xRange =
     panel?.kind === "image" || expectedKind === "image" ? range : zoom || range;
@@ -170,11 +181,25 @@ export function PlotPanel({
         if (value !== null) maximum = Math.max(maximum, value);
     return maximum;
   }, [panel]);
+  const fittedRange = useMemo(
+    () =>
+      intensityWindow && axis && panel?.kind === "line"
+        ? fitIntensityRange(
+            axis.values,
+            panel.series ?? [],
+            intensityWindow,
+            isSpectrum ? yScale : "linear",
+            !!panel.relative,
+            name === "profile" ? "visible" : "zero",
+          )
+        : undefined,
+    [axis, panel, intensityWindow, isSpectrum, name, yScale],
+  );
   const ya = panel?.axes[1],
     yRange: Range =
       ya && ya.boundaries.length
         ? [ya.boundaries[0], ya.boundaries.at(-1)!]
-        : [0, high * 1.08];
+        : (fittedRange ?? [0, high * 1.08]);
   const xLabel = axis ? axisTitle(axis) : "";
   const yLabel = ya
     ? axisTitle(ya)
@@ -262,6 +287,7 @@ export function PlotPanel({
     rangeLow,
     rangeHigh,
     zoom,
+    intensityWindow,
     stageSize,
     yScale,
   ]);
@@ -324,12 +350,27 @@ export function PlotPanel({
               </button>
               <button
                 className="plot-icon-button"
-                onClick={() => setZoom(null)}
+                onClick={resetZoom}
                 aria-label="Reset zoom"
                 title="Reset zoom"
               >
                 <PlotToolbarIcon action="reset" />
               </button>
+              {(isSpectrum || name === "profile") && (
+                <button
+                  className="plot-icon-button"
+                  onClick={() => setIntensityWindow(xRange)}
+                  disabled={panel?.kind !== "line"}
+                  aria-label={fitYLabel}
+                  title={
+                    isSpectrum
+                      ? fitYLabel
+                      : "Fit Y to the lowest and highest visible profile values"
+                  }
+                >
+                  <PlotToolbarIcon action="fit-y" />
+                </button>
+              )}
             </>
           )}
           <button
@@ -424,7 +465,7 @@ export function PlotPanel({
         )}
         <div
           className={`plot-stage ${image ? "image" : ""}`}
-          onDoubleClick={isSpectrum ? () => setZoom(null) : undefined}
+          onDoubleClick={isSpectrum ? resetZoom : undefined}
           data-testid={`plot-stage-${name}`}
           data-stage-ready={stageReady ? "true" : "false"}
           style={
@@ -450,7 +491,15 @@ export function PlotPanel({
               markers={markers}
               onSelect={onSelect}
               onClick={onClick}
-              onZoom={image ? undefined : setZoom}
+              onZoom={
+                image
+                  ? undefined
+                  : (range, gesture) => {
+                      setZoom(range);
+                      if (isSpectrum && gesture === "drag")
+                        setIntensityWindow(range);
+                    }
+              }
               mode={mode}
               image={image}
               palette={panel.palette}
