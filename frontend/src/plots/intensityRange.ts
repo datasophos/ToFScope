@@ -11,6 +11,14 @@ export function fitIntensityRange(
   const [left, right] = window;
   let minimum = Infinity;
   let maximum = -Infinity;
+  const log = scale === "log";
+  const include = (intensity: number) => {
+    minimum = Math.min(minimum, intensity);
+    maximum = Math.max(maximum, intensity);
+  };
+  const isPlotted = (value: number | null | undefined): value is number =>
+    value != null && Number.isFinite(value) && (!log || value > 0);
+
   for (const { values } of series) {
     let normalization = 1;
     if (relative) {
@@ -20,16 +28,33 @@ export function fitIntensityRange(
       }
     }
     for (let i = 0; i < x.length; i++) {
-      if (x[i] < left || x[i] > right) continue;
+      const position = x[i];
       const value = values[i];
-      if (value == null || !Number.isFinite(value)) continue;
-      if (value <= 0 && (scale === "log" || baseline === "zero")) continue;
-      const intensity = value / normalization;
-      minimum = Math.min(minimum, intensity);
-      maximum = Math.max(maximum, intensity);
+      if (!Number.isFinite(position) || !isPlotted(value)) continue;
+      if (position >= left && position <= right) include(value / normalization);
+
+      const previousPosition = x[i - 1];
+      const previousValue = values[i - 1];
+      if (!Number.isFinite(previousPosition) || !isPlotted(previousValue))
+        continue;
+      const segmentStart = Math.min(previousPosition, position);
+      const segmentEnd = Math.max(previousPosition, position);
+      if (segmentStart >= left && segmentEnd <= right) continue;
+
+      for (const edge of window) {
+        if (edge <= segmentStart || edge >= segmentEnd) continue;
+        const fraction =
+          (edge - previousPosition) / (position - previousPosition);
+        // The chart draws straight segments in axis coordinates.
+        const from = log ? Math.log(previousValue) : previousValue;
+        const to = log ? Math.log(value) : value;
+        const crossing = from * (1 - fraction) + to * fraction;
+        include((log ? Math.exp(crossing) : crossing) / normalization);
+      }
     }
   }
-  if (minimum === Infinity) return undefined;
+  if (minimum === Infinity || (baseline === "zero" && maximum <= 0))
+    return undefined;
   if (scale === "linear" && baseline === "visible") {
     const span = maximum - minimum;
     const padding = (span || Math.abs(maximum) || 1) * 0.08;
