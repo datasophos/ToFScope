@@ -29,7 +29,12 @@ export class ImagePanelCache {
     return entry?.panel;
   }
 
-  set(key: string, panel: Panel, byteLimit: number) {
+  set(
+    key: string,
+    panel: Panel,
+    byteLimit: number,
+    otherDisplayedKey?: string,
+  ) {
     const previous = this.panels.get(key);
     if (previous) {
       this.totalBytes -= previous.bytes;
@@ -39,8 +44,9 @@ export class ImagePanelCache {
     this.panels.set(key, { panel, bytes });
     this.totalBytes += bytes;
     for (const [oldestKey, oldest] of this.panels) {
-      // Keep the displayed panel even if it alone exceeds the budget.
-      if (this.panels.size === 1 || this.totalBytes <= byteLimit) break;
+      if (this.totalBytes <= byteLimit) break;
+      // Keep both displayed panels, even when they exceed the budget together.
+      if (oldestKey === key || oldestKey === otherDisplayedKey) continue;
       this.panels.delete(oldestKey);
       this.totalBytes -= oldest.bytes;
     }

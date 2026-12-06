@@ -17,7 +17,7 @@ export type ImageCacheSettings = Pick<Session, "image_cache_bytes">;
 export function useAnalysis(
   initial: Analysis,
   // A running server can serve rebuilt assets before its API has been restarted.
-  { image_cache_bytes = 64 * 1024 ** 2 }: Partial<ImageCacheSettings>,
+  { image_cache_bytes = 128 * 1024 ** 2 }: Partial<ImageCacheSettings>,
 ) {
   const [state, setState] = useState(initial),
     [data, setData] = useState<Data | null>(null),
@@ -25,10 +25,7 @@ export function useAnalysis(
   const [pendingPanels, setPendingPanels] = useState(new Set<string>());
   const [pendingCommands, setPendingCommands] = useState(0);
   const [panelStates, setPanelStates] = useState<Record<string, Analysis>>({});
-  const images = useRef({
-    ion: new ImagePanelCache(),
-    front: new ImagePanelCache(),
-  });
+  const images = useRef(new ImagePanelCache());
   const current = useRef(initial),
     mounted = useRef(true),
     loading = useRef(false),
@@ -57,14 +54,15 @@ export function useAnalysis(
       accept(a);
       if (!mounted.current || a.revision !== current.current.revision) return;
       if (dataRef.current?.revision === a.revision) return;
-      const keys = { ion: ionImageKey(a), front: frontProjectionKey(a) };
+      const keys = {
+        ion: `ion:${ionImageKey(a)}`,
+        front: `front:${frontProjectionKey(a)}`,
+      };
       const before = prepared.current;
       const parts: string[] = [];
       const reused: Data["panels"] = {};
       for (const name of ["ion", "front"] as const) {
-        const cache = images.current[name];
-        const key = keys[name];
-        const panel = cache.get(key);
+        const panel = images.current.get(keys[name]);
         if (!panel) {
           parts.push(name);
           continue;
@@ -140,7 +138,12 @@ export function useAnalysis(
         for (const name of ["ion", "front"] as const) {
           const panel = d.panels[name];
           if (!panel) continue;
-          images.current[name].set(keys[name], panel, image_cache_bytes);
+          images.current.set(
+            keys[name],
+            panel,
+            image_cache_bytes,
+            keys[name === "ion" ? "front" : "ion"],
+          );
         }
         const merged = {
           ...d,

@@ -45,4 +45,15 @@ test("the configured memory budget evicts ion maps and front projections", async
   expect(panels?.split(",")).toEqual(expect.arrayContaining(["ion", "front"]));
   await expect(ion).toHaveAttribute("data-content-version", ionVersion!);
   await expect(front).toHaveAttribute("data-content-version", frontVersion!);
+
+  await page.getByRole("button", { name: "Close Image display" }).click();
+  const projectionRequest = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/data"),
+  );
+  await front.getByRole("button", { name: "Switch to Y-Z projection" }).click();
+  expect(
+    new URL((await projectionRequest).url()).searchParams.get("panels"),
+  ).toBe("front");
+  await expect(ion).toHaveAttribute("data-content-version", ionVersion!);
+  await expect(front).toHaveAttribute("data-x-axis", /Y/);
 });

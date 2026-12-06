@@ -131,10 +131,9 @@ or drag vertically to select a frame range. The PNG export and expanded view use
 
 The Explore view caches recently viewed SIMS ion maps, SE images, and front projections in the browser. When you return to a cached view, the image appears without another data request.
 
-By default, each open analysis has a 64 MiB estimated memory budget for SIMS and SE images and a separate 64 MiB budget for front projections.
+By default, SIMS and SE images and front projections share a 128 MiB estimated memory budget per open analysis.
 The first time a view is observed, or a return to it after the cache limit has been reached, will fetch the image again.
-Reloading the browser tab or closing the analysis will clear any cached images.  The image cache
-budget fits approximately 60 images at 256 × 256 pixels. You can change the budget in the
+Reloading the browser tab or closing the analysis will clear any cached images.  The budget fits about 120 images at 256 × 256 pixels if the cache holds only images of that size. You can change the budget in the
 [image cache settings](../technical-documentation/39-configuration.qmd#browser-image-cache).
 
 ### Adjust plot scales

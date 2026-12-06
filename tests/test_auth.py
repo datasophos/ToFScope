@@ -49,7 +49,7 @@ class AuthTests(unittest.TestCase):
 
     def test_image_cache_memory_budget_from_toml_reaches_both_session_endpoints(self):
         setup_case(self)
-        self.assertEqual(self.settings.image_cache_bytes, 64 * 1024**2)
+        self.assertEqual(self.settings.image_cache_bytes, 128 * 1024**2)
         config = self.settings.runtime_dir / "tofscope.toml"
         config.write_text("[tofscope]\nimage_cache_bytes = 750000\n")
         settings = load_settings(

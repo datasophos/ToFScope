@@ -95,16 +95,15 @@ acquisition writes; the supported **Save as…** workflow creates a separate cop
 
 ## Browser image cache {#browser-image-cache}
 
-The Explore view keeps two image caches for each open analysis. SE images and SIMS ion maps share one cache,
-while the front projections share another. The same memory budget applies independently to each cache. Smaller views
-let more images fit in the budget.
+The Explore view keeps one image cache per open analysis. SIMS ion maps, SE images, and XZ and YZ
+front projections share the same memory budget.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `image_cache_bytes` | `67108864` (64 MiB) | Estimated memory budget per cache, including image data, row arrays, and coordinates. |
+| `image_cache_bytes` | `134217728` (128 MiB) | Estimated memory budget per cache, including image data, row arrays, and coordinates. |
 
 When the estimated size exceeds the budget, the browser discards the least recently used view first. Actual browser memory use varies.
-It keeps the latest image even if that image alone exceeds the memory budget. A larger budget can keep
+It keeps the displayed image and front projection even if their combined size exceeds the budget. A larger budget can keep
 more full-width projections available when switching signals and increases the amount of browser memory
 those views can use.
 

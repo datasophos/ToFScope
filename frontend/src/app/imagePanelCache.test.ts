@@ -69,6 +69,32 @@ describe("image panel cache", () => {
     expect(cache.get("narrow")).toBe(narrow);
   });
 
+  it("evicts an older image to make room for a projection in the shared budget", () => {
+    const cache = new ImagePanelCache();
+    const panel = image(2, 3);
+    const budget = 2_200;
+    cache.set("ion:old", panel, budget);
+    cache.set("ion:current", panel, budget);
+    cache.set("front:current", panel, budget, "ion:current");
+
+    expect(cache.get("ion:old")).toBeUndefined();
+    expect(cache.get("ion:current")).toBe(panel);
+    expect(cache.get("front:current")).toBe(panel);
+  });
+
+  it("keeps both displayed panels when their combined size exceeds the budget", () => {
+    const cache = new ImagePanelCache();
+    const panel = image(2, 3);
+    const budget = 1_100;
+    cache.set("ion:current", panel, budget);
+    cache.set("front:old", panel, budget, "ion:current");
+    cache.set("front:current", panel, budget, "ion:current");
+
+    expect(cache.get("front:old")).toBeUndefined();
+    expect(cache.get("ion:current")).toBe(panel);
+    expect(cache.get("front:current")).toBe(panel);
+  });
+
   it("keeps the latest panel when it alone exceeds the memory budget", () => {
     const cache = new ImagePanelCache();
     const large = image(4, 4);
