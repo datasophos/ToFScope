@@ -14,7 +14,7 @@ Select [**Depth calibration…**](#calibration-open) in the **Viewing depths** s
     <img src="../assets/tofscope-explore.png" alt="The Explore workspace, with viewing-depth and depth-calibration controls above the plots.">
     <span id="calibration-open" class="explore-highlight" style="left:91%;top:16.3%;width:7.8%;height:3.5%" aria-hidden="true"></span>
     <span id="calibration-axis-units" class="explore-highlight" style="left:81%;top:16.3%;width:10%;height:3.5%" aria-hidden="true"></span>
-    <span id="calibration-csv" class="explore-highlight" style="left:83.3%;top:53.3%;width:2.5%;height:3.4%" aria-hidden="true"></span>
+    <span id="calibration-csv" class="explore-highlight" style="left:81.45%;top:53.64%;width:2.17%;height:2.36%" aria-hidden="true"></span>
   </div>
   <figcaption class="figure-caption">The Viewing depths strip contains the depth-calibration and axis-unit controls.</figcaption>
 </figure>
