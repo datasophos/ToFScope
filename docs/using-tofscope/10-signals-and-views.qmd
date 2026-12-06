@@ -19,11 +19,14 @@ Hover over, focus, or tap a number to see its description.
   <span id="image-all-frames" class="explore-highlight" style="left:8.9%;top:16.3%;width:4.4%;height:3.4%" aria-hidden="true"></span>
   <span id="image-single-frame" class="explore-highlight" style="left:13.3%;top:16.3%;width:5.2%;height:3.4%" aria-hidden="true"></span>
   <span id="image-frame-range" class="explore-highlight" style="left:18.5%;top:16.3%;width:5.3%;height:3.4%" aria-hidden="true"></span>
-  <span id="image-profile-csv" class="explore-highlight" style="left:83.3%;top:53.3%;width:2.5%;height:3.4%" aria-hidden="true"></span>
+  <span id="image-profile-csv" class="explore-highlight" style="left:81.45%;top:53.64%;width:2.17%;height:2.36%" aria-hidden="true"></span>
   <span id="image-front-projection" class="explore-highlight" style="left:8.4%;top:59.1%;width:12.3%;height:18.7%" aria-hidden="true"></span>
-  <span id="image-depth-profile" class="explore-highlight" style="left:31.1%;top:59.8%;width:66.8%;height:18.4%" aria-hidden="true"></span>
+  <span id="image-depth-profile" class="explore-highlight" style="left:31.14%;top:61.18%;width:66.69%;height:17.00%" aria-hidden="true"></span>
   <span id="image-relative-profiles" class="explore-highlight" style="left:35%;top:53.4%;width:7.4%;height:3.3%" aria-hidden="true"></span>
-  <span id="image-log-y" class="explore-highlight" style="left:87.5%;top:21.6%;width:2.8%;height:3%" aria-hidden="true"></span>
+  <span id="image-log-y" class="explore-highlight" style="left:85.54%;top:21.91%;width:2.59%;height:2.36%" aria-hidden="true"></span>
+  <span id="image-spectrum-fit-y" class="explore-highlight" style="left:92.71%;top:21.91%;width:1.57%;height:2.36%" aria-hidden="true"></span>
+  <span id="image-profile-reset-zoom" class="explore-highlight" style="left:90.66%;top:53.64%;width:1.57%;height:2.36%" aria-hidden="true"></span>
+  <span id="image-profile-fit-y" class="explore-highlight" style="left:92.71%;top:53.64%;width:1.57%;height:2.36%" aria-hidden="true"></span>
   <span id="image-spectrum-plot" class="explore-highlight" style="left:31.1%;top:26%;width:66.8%;height:20.5%" aria-hidden="true"></span>
   <span id="image-roi" class="explore-highlight" style="left:14.1%;top:21.6%;width:2.8%;height:3%" aria-hidden="true"></span>
   <span id="image-display" class="explore-highlight" style="left:17.1%;top:21.6%;width:3.9%;height:3%" aria-hidden="true"></span>
@@ -143,6 +146,8 @@ cache budget in the
 
 ### Adjust plot scales
 
+Use [**Fit Y to visible traces**](#image-profile-fit-y) beside **Reset zoom** to fit the depth profile’s intensity axis around the lowest and highest visible values. The depth or frame range stays in place. Use [**Reset zoom**](#image-profile-reset-zoom) to restore the full view.
+
 Use the [**Relative profiles**](#image-relative-profiles) checkbox in the depth profile header to control how intensities are shown. When unchecked, the profiles share a mean-intensity scale, so weaker signals can be hard to see. Checking the box scales each profile to its own maximum, making their shapes easier to compare but potentially making noise more visible.
 
 ```{=html}
@@ -162,7 +167,7 @@ Use the [**Relative profiles**](#image-relative-profiles) checkbox in the depth 
 </div>
 ```
 
-Use the [**Log y**](#image-log-y) button beside the spectrum to switch its vertical scale between linear and log scale.
+Use the [**Log y**](#image-log-y) button beside the spectrum to switch its vertical scale between linear and log scale. Drag across a mass range to zoom and fit the intensity axis. After Ctrl/Cmd-scrolling, you can use the [**Fit Y to visible**](#image-spectrum-fit-y) button to rescale the intensity axis for the current mass range.
 Plot axes include labels, units, and tick marks. Hover over the [spectrum](#image-spectrum-plot) or
 [profile](#image-depth-profile) to see the current x coordinate; calibrated profiles will also show the nearest frame.
 
@@ -181,10 +186,10 @@ The calculation reads the selected pixels and inclusive frame range from the raw
 
 | Action | Result |
 |---|---|
-| Drag on the mass spectrum | Zoom the view, or edit the active interval while a signal editor is open. |
+| Drag on the mass spectrum | Zoom and fit the intensity axis, or edit the active interval while a signal editor is open. |
 | Double-click the mass spectrum | Reset its view. A single click preserves the current zoom. |
 | Hold Cmd/Ctrl and drag a zoomed spectrum or profile | Pan horizontally. The **Pan** indicator lights on the hovered plot while the key is held. |
 | Click the **Pan** button | Keep panning enabled without holding Cmd/Ctrl. |
-| Use Ctrl/Cmd-wheel | Zoom a plot. Ordinary wheel scrolling moves the page. |
+| Use Ctrl/Cmd-wheel | Zoom a plot horizontally while keeping the current intensity scale. Ordinary wheel scrolling moves the page. |
 
 :::

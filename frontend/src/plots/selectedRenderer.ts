@@ -270,7 +270,7 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
           inverse: !!d.yReverse,
           min:
             d.kind === "line" && d.yScale === "log"
-              ? Math.min(...positiveValues, d.yRange[1])
+              ? d.yRange[0] || Math.min(...positiveValues, d.yRange[1])
               : d.yRange[0],
           minInterval: d.yInteger ? 1 : undefined,
           max: d.yRange[1],

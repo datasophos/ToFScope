@@ -16,7 +16,7 @@ If you want to share a specific profile, image, or plot, use the CSV or PNG butt
   <div class="explore-overview">
     <img src="../assets/tofscope-explore.png" alt="The Explore workspace, with Save as in the upper right and export controls on the plots.">
     <span id="save-button" class="explore-highlight" style="left:89%;top:6.5%;width:4.4%;height:3.3%" aria-hidden="true"></span>
-    <span id="save-profile-csv" class="explore-highlight" style="left:83.3%;top:53.3%;width:2.5%;height:3.4%" aria-hidden="true"></span>
+    <span id="save-profile-csv" class="explore-highlight" style="left:81.45%;top:53.64%;width:2.17%;height:2.36%" aria-hidden="true"></span>
     <span id="save-image-png" class="explore-highlight" style="left:21.2%;top:21.5%;width:2%;height:3.2%" aria-hidden="true"></span>
     <span id="save-profile-png" class="explore-highlight" style="left:94.6%;top:53.3%;width:2%;height:3.4%" aria-hidden="true"></span>
   </div>
