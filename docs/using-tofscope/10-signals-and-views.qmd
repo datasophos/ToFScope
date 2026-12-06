@@ -164,7 +164,7 @@ Use the [**Relative profiles**](#image-relative-profiles) checkbox in the depth 
 </div>
 ```
 
-Use the [**Log y**](#image-log-y) button beside the spectrum to switch its vertical scale between linear and log scale. Drag across a mass range to zoom and fit the intensity axis. After Ctrl-scroll or Cmd-scroll, use **Fit Y to visible peaks** to rescale the intensity axis for the current mass range.
+Use the [**Log y**](#image-log-y) button beside the spectrum to switch its vertical scale between linear and log scale. Drag across a mass range to zoom and fit the intensity axis. After Ctrl/Cmd-scrolling, you can use the **Fit Y to visible** button to rescale the intensity axis for the current mass range.
 Plot axes include labels, units, and tick marks. Hover over the [spectrum](#image-spectrum-plot) or
 [profile](#image-depth-profile) to see the current x coordinate; calibrated profiles will also show the nearest frame.
 
