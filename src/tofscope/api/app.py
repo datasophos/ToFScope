@@ -255,7 +255,7 @@ def create_app(settings, services=None, bootstrap_secret=None):
         return {"ready": True, "version": __version__}
 
     image_cache = {
-        "image_cache_pixels": settings.image_cache_pixels,
+        "image_cache_bytes": settings.image_cache_bytes,
     }
 
     @app.post("/api/v1/auth/bootstrap", response_model=SessionInfo)

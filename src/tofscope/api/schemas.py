@@ -51,7 +51,7 @@ class Bootstrap(StrictModel):
 
 
 class SessionInfo(StrictModel):
-    image_cache_pixels: int
+    image_cache_bytes: int
     owner: str
     csrf: str
     initial_file: str | None = None

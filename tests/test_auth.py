@@ -47,11 +47,11 @@ class AuthTests(unittest.TestCase):
                 403,
             )
 
-    def test_image_cache_pixel_budget_from_toml_reaches_both_session_endpoints(self):
+    def test_image_cache_memory_budget_from_toml_reaches_both_session_endpoints(self):
         setup_case(self)
-        self.assertEqual(self.settings.image_cache_pixels, 4_000_000)
+        self.assertEqual(self.settings.image_cache_bytes, 64 * 1024**2)
         config = self.settings.runtime_dir / "tofscope.toml"
-        config.write_text("[tofscope]\nimage_cache_pixels = 750000\n")
+        config.write_text("[tofscope]\nimage_cache_bytes = 750000\n")
         settings = load_settings(
             config,
             env={},
@@ -72,7 +72,7 @@ class AuthTests(unittest.TestCase):
             session = client.get("/api/v1/auth/session")
             for response in (bootstrap, session):
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["image_cache_pixels"], 750_000)
+                self.assertEqual(response.json()["image_cache_bytes"], 750_000)
 
     def test_untrusted_proxy_rejected(self):
         setup_case(

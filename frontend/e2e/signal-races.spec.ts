@@ -9,7 +9,7 @@ test("old image data keeps its own label during a delayed signal switch", async 
   await page.route("**/api/v1/auth/session", async (route) => {
     const response = await route.fetch();
     const session = await response.json();
-    delete session.image_cache_pixels;
+    delete session.image_cache_bytes;
     await route.fulfill({ response, json: session });
   });
   await page.goto("/");

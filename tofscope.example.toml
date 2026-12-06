@@ -10,9 +10,9 @@ global_bytes = 1125899906842624
 user_bytes = 1125899906842624
 analysis_bytes = 1125899906842624
 response_bytes = 1099511627776
-# Browser pixel budget per open analysis, applied separately to the SE/SIMS image cache
+# Browser memory budget per open analysis, applied separately to the SE/SIMS image cache
 # and the XZ/YZ front-projection cache.
-image_cache_pixels = 4000000
+image_cache_bytes = 67108864 # 64 MiB
 analyses_per_user = 8
 analyses_global = 32
 jobs_per_analysis = 4

@@ -96,25 +96,25 @@ acquisition writes; the supported **Save as…** workflow creates a separate cop
 ## Browser image cache {#browser-image-cache}
 
 The Explore view keeps two image caches for each open analysis. SE images and SIMS ion maps share one cache,
-while the front projections share another. The same pixel budget applies independently to each cache. Smaller views
+while the front projections share another. The same memory budget applies independently to each cache. Smaller views
 let more images fit in the budget.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `image_cache_pixels` | `4000000` | Maximum total pixels per cache, counted as width × height for each image or projection. |
+| `image_cache_bytes` | `67108864` (64 MiB) | Estimated memory budget per cache, including image data, row arrays, and coordinates. |
 
-When the pixel budget is exceeded, the browser discards the least recently used view first.
-It keeps the latest image even if that image alone exceeds the pixel budget. A larger budget can keep
+When the estimated size exceeds the budget, the browser discards the least recently used view first. Actual browser memory use varies.
+It keeps the latest image even if that image alone exceeds the memory budget. A larger budget can keep
 more full-width projections available when switching signals and increases the amount of browser memory
 those views can use.
 
 Add this positive integer setting under the existing `[tofscope]` table in your
 [configuration file](#configuration-sources) to change the default. This example reduces
-the pixel budget per cache.
+the memory budget per cache.
 
 ```toml
 [tofscope]
-image_cache_pixels = 2000000
+image_cache_bytes = 33554432 # 32 MiB
 ```
 
 Restart ToFScope and reload the browser tab after editing the file.

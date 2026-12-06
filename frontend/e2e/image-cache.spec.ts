@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the configured pixel budget evicts ion maps and front projections", async ({
+test("the configured memory budget evicts ion maps and front projections", async ({
   page,
 }) => {
   await page.setExtraHTTPHeaders({
@@ -13,7 +13,7 @@ test("the configured pixel budget evicts ion maps and front projections", async 
       response,
       json: {
         ...session,
-        image_cache_pixels: 1,
+        image_cache_bytes: 1,
       },
     });
   });

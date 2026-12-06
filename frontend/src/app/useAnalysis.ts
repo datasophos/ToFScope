@@ -12,12 +12,12 @@ import { CommandQueue } from "../api/commandQueue";
 import { frontProjectionKey, ionImageKey } from "./ionImageKey";
 import { ImagePanelCache } from "./imagePanelCache";
 
-export type ImageCacheSettings = Pick<Session, "image_cache_pixels">;
+export type ImageCacheSettings = Pick<Session, "image_cache_bytes">;
 
 export function useAnalysis(
   initial: Analysis,
   // A running server can serve rebuilt assets before its API has been restarted.
-  { image_cache_pixels = 4_000_000 }: Partial<ImageCacheSettings>,
+  { image_cache_bytes = 64 * 1024 ** 2 }: Partial<ImageCacheSettings>,
 ) {
   const [state, setState] = useState(initial),
     [data, setData] = useState<Data | null>(null),
@@ -140,7 +140,7 @@ export function useAnalysis(
         for (const name of ["ion", "front"] as const) {
           const panel = d.panels[name];
           if (!panel) continue;
-          images.current[name].set(keys[name], panel, image_cache_pixels);
+          images.current[name].set(keys[name], panel, image_cache_bytes);
         }
         const merged = {
           ...d,
@@ -161,7 +161,7 @@ export function useAnalysis(
     } finally {
       loading.current = false;
     }
-  }, [initial.id, accept, image_cache_pixels]);
+  }, [initial.id, accept, image_cache_bytes]);
   useEffect(() => {
     mounted.current = true;
     let view: string | undefined,

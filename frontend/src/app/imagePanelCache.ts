@@ -1,35 +1,48 @@
 import type { Panel } from "../api/client";
 
-function pixels(panel: Panel): number {
-  return Math.max(1, panel.axes[0].values.length * panel.axes[1].values.length);
+function estimateBytes(key: string, panel: Panel): number {
+  const [x, y] = panel.axes;
+  const rows = y.values.length;
+  const cells = x.values.length * rows;
+  const coordinates =
+    x.values.length +
+    x.boundaries.length +
+    y.values.length +
+    y.boundaries.length +
+    (panel.acquisition_frames?.length ?? 0);
+
+  // Round up from V8 heap samples. Narrow projections still allocate two
+  // arrays per row for intensity and coverage, plus depth coordinates.
+  return 512 + 2 * key.length + 16 * cells + 112 * rows + 8 * coordinates;
 }
 
 export class ImagePanelCache {
-  private readonly panels = new Map<string, Panel>();
-  private totalPixels = 0;
+  private readonly panels = new Map<string, { panel: Panel; bytes: number }>();
+  private totalBytes = 0;
 
   get(key: string): Panel | undefined {
-    const panel = this.panels.get(key);
-    if (panel) {
+    const entry = this.panels.get(key);
+    if (entry) {
       this.panels.delete(key);
-      this.panels.set(key, panel);
+      this.panels.set(key, entry);
     }
-    return panel;
+    return entry?.panel;
   }
 
-  set(key: string, panel: Panel, pixelLimit: number) {
+  set(key: string, panel: Panel, byteLimit: number) {
     const previous = this.panels.get(key);
     if (previous) {
-      this.totalPixels -= pixels(previous);
+      this.totalBytes -= previous.bytes;
       this.panels.delete(key);
     }
-    this.panels.set(key, panel);
-    this.totalPixels += pixels(panel);
-    for (const [oldestKey, oldestPanel] of this.panels) {
-      // Keep the displayed panel even if it alone exceeds the pixel budget.
-      if (this.panels.size === 1 || this.totalPixels <= pixelLimit) break;
+    const bytes = estimateBytes(key, panel);
+    this.panels.set(key, { panel, bytes });
+    this.totalBytes += bytes;
+    for (const [oldestKey, oldest] of this.panels) {
+      // Keep the displayed panel even if it alone exceeds the budget.
+      if (this.panels.size === 1 || this.totalBytes <= byteLimit) break;
       this.panels.delete(oldestKey);
-      this.totalPixels -= pixels(oldestPanel);
+      this.totalBytes -= oldest.bytes;
     }
   }
 }
