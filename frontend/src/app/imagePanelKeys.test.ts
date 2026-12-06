@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Analysis } from "../api/client";
-import { frontProjectionKey, ionImageKey } from "./ionImageKey";
+import { frontProjectionKey, ionImageKey } from "./imagePanelKeys";
 
 const analysis = {
   id: "analysis",

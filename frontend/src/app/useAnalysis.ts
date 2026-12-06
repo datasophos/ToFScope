@@ -9,7 +9,7 @@ import {
   type Session,
 } from "../api/client";
 import { CommandQueue } from "../api/commandQueue";
-import { frontProjectionKey, ionImageKey } from "./ionImageKey";
+import { frontProjectionKey, ionImageKey } from "./imagePanelKeys";
 import { ImagePanelCache } from "./imagePanelCache";
 
 export type ImageCacheSettings = Pick<Session, "image_cache_bytes">;
