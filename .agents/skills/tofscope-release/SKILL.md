@@ -15,7 +15,7 @@ Present the proposed version and a concise rationale to the user and ask for con
 
 ## Prepare
 
-- Draft accurate user-facing release notes for a GitHub Release; do not claim a change was released before publication.
+- Draft accurate user-facing release notes for a GitHub Release; do not claim a change was released before publication. Follow the structure below.
 - If `docs/release-notes/unreleased.md` exists, review it alongside the changes since the previous release and incorporate applicable entries into the versioned release notes. Once its contents have been incorporated into the versioned release notes, delete `docs/release-notes/unreleased.md` as part of preparing the release.
 - Phrase release notes as changes, such as "ToFScope now supports..." or "Added...", rather than primarily as instructions. Use personal pronouns like "you can" rather than "users can".
 - Update the version in `pyproject.toml`, the ToFScope entry in `uv.lock`, `src/tofscope/__init__.py`, `frontend/package.json`, `frontend/package-lock.json`, `scripts/build_frontend.py`, `tests/test_distribution.py`, and `Dockerfile`. Search for the previous version to find any additional references; inspect matches before changing them. Confirm the lock is consistent and the version is not already tagged.
@@ -24,6 +24,14 @@ Present the proposed version and a concise rationale to the user and ask for con
 - Run checks appropriate to the changes and the release. The source, browser, distribution, and container checks are described in `docs/technical-documentation/40-building-and-testing.qmd` and `.github/workflows/ci.yml`. Build fresh wheel and sdist artifacts, check their versions, and run the distribution smoke test when practical. Report checks that could not run and why.
 - Save the proposed GitHub Release notes in `docs/release-notes/<version>.md`. Review and commit the release changes, push the branch, and open a **draft PR** against `main`. Include the version, notable changes, and verification results in the PR.
 - Give the user the draft PR link and ask for approval to proceed with the release. Stop at this point until the user approves; do not merge, tag, or publish while approval is pending. A request to prepare a release authorizes the draft PR, not publication.
+
+## Release note structure
+
+Write GitHub-flavored Markdown with a welcome heading naming the version and a short highlights paragraph. Follow with a call to action inviting readers to [contact Datasophos](https://datasophos.co/#contact) for custom development, configuration, or deployment assistance.
+
+Organize the changes under descriptive headings such as **New Features and Improvements**, **Bug Fixes**, **Documentation**, and **Internal Changes**. Use concise bullets or feature subsections for substantial changes, explaining what changed and why it matters. Include relevant issue or pull request links when known. Omit empty categories and avoid inventing changes.
+
+When a release requires migration or other action, add an **Upgrade Instructions** section with concrete steps. Include an **Installation and Upgrade** section linking to the ToFScope installation documentation, and a **Full Changelog** link comparing the previous and new version tags when both are known. Preserve important limitations and warnings. Use release-specific highlights rather than a generic introduction.
 
 ## Publish after approval
 
