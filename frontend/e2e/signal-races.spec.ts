@@ -21,10 +21,10 @@ test("old image stays visible during a delayed signal switch", async ({
   await expect(ion.locator("canvas").first()).toBeVisible();
   const before = (await ion.getAttribute("data-content-version"))!;
   const loading = ion.getByRole("status", { name: "Loading image plot" });
-  await expect(ion.locator(".plot-status")).toHaveCount(0);
+  await expect(ion.locator(".plot-status")).toContainText("frames");
   await expect(
     page.getByTestId("panel-front").locator(".plot-status"),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await page.getByRole("button", { name: "Add signal", exact: true }).click();
   await page
     .getByRole("listbox", { name: "Stored signals" })
@@ -83,7 +83,7 @@ test("old image stays visible during a delayed signal switch", async ({
   await expect(
     ion.getByRole("heading", { name: "SE Image", exact: true }),
   ).toBeVisible();
-  await expect(ion.locator(".plot-status")).toHaveCount(0);
+  await expect(ion.locator(".plot-status")).toContainText("SE · native pixels");
   await manageSignals(page);
   const switching = profileResponse();
   await row.getByRole("radio").click();

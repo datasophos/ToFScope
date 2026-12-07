@@ -199,6 +199,10 @@ export function ExploreScreen({
     onMaximize: () => setMax(max === name ? null : name),
     loading: pendingPanels.has(name),
   });
+  const imageName =
+    panels?.ion.signal_name ??
+    a.signals.find((s) => s.id === a.image_signal_id)?.name ??
+    "";
   const coordinate = (name: "profile" | "front", f: number) => {
     const p = panels?.[name];
     return p
@@ -237,6 +241,7 @@ export function ExploreScreen({
       : "";
   };
   const ionState = panelStates.ion ?? a;
+  const ionFrames = panels?.ion.frame_range;
   return (
     <main
       className="explore-screen"
@@ -384,6 +389,15 @@ export function ExploreScreen({
                     : panels?.ion
                 }
                 expectedKind="image"
+                status={
+                  <span>
+                    {ionState.display.image === "se"
+                      ? "SE · native pixels"
+                      : imageName}
+                    {ionFrames && ` · frames ${ionFrames[0]}–${ionFrames[1]}`}
+                    {pendingPanels.has("ion") ? " · Updating…" : ""}
+                  </span>
+                }
                 toolbarControls={
                   <>
                     {a.has_se && (
@@ -630,6 +644,12 @@ export function ExploreScreen({
                 help={help.front}
                 panel={panels?.front}
                 expectedKind="image"
+                status={
+                  <span>
+                    {panels?.front.signal_name ?? ""} · {coverage("front")}
+                    {pendingPanels.has("front") ? " · Updating…" : ""}
+                  </span>
+                }
                 toolbarControls={
                   <div
                     className="plot-segmented-control"
