@@ -8,3 +8,5 @@
 - The footer now shows the Git commit when you run ToFScope from a source checkout. A `.dirty` suffix indicates uncommitted changes when the app started.
 - Added Inferno, Plasma, Oslo, Batlow, and Lajolla and a reverse-colormap option in the Explore view and Grid Viewer.
 - The Grid Viewer toolbar now uses a compact layout with the depth range and window width grouped together.
+- The Grid Viewer Depth view now uses a compact Frames column with single-line ranges and centered signal titles. The Frames column stays visible as you scroll horizontally.
+- You can drag the highlighted part of the Grid Viewer depth range slider to move the selected range without resizing it.

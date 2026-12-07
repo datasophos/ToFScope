@@ -17,6 +17,13 @@ export function FrameRangeSlider({
 }) {
   const [draft, setDraft] = useState<FrameRange | null>(null);
   const drag = useRef<FrameRange | null>(null);
+  const pan = useRef<{
+    pointerId: number;
+    startX: number;
+    first: number;
+    last: number;
+    trackWidth: number;
+  } | null>(null);
   const [first, last] = draft ?? range;
 
   function change(endpoint: 0 | 1, value: number) {
@@ -32,6 +39,7 @@ export function FrameRangeSlider({
 
   function finish() {
     const next = drag.current;
+    pan.current = null;
     drag.current = null;
     setDraft(null);
     if (next) onChange(next);
@@ -81,6 +89,44 @@ export function FrameRangeSlider({
           }}
           onChange={(event) => change(1, event.currentTarget.valueAsNumber)}
         />
+        {first < last && last - first < lastFrame && (
+          <div
+            aria-hidden="true"
+            className="frame-range-pan-track"
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0 || drag.current) return;
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              pan.current = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                first,
+                last,
+                trackWidth: event.currentTarget.getBoundingClientRect().width,
+              };
+              drag.current = [first, last];
+            }}
+            onPointerMove={(event) => {
+              const origin = pan.current;
+              if (!origin || origin.pointerId !== event.pointerId) return;
+              const delta = Math.round(
+                ((event.clientX - origin.startX) / origin.trackWidth) * lastFrame,
+              );
+              const shift = Math.max(
+                -origin.first,
+                Math.min(delta, lastFrame - origin.last),
+              );
+              const next: FrameRange = [origin.first + shift, origin.last + shift];
+              drag.current = next;
+              setDraft(next);
+            }}
+            onLostPointerCapture={(event) => {
+              if (pan.current?.pointerId === event.pointerId) finish();
+            }}
+          >
+            <div className="frame-range-pan-handle" />
+          </div>
+        )}
       </div>
       <button
         className="frame-range-slider-value"

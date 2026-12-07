@@ -105,6 +105,20 @@ test("depth grid and all three exports preserve the Explore extent", async ({
   await expect(
     page.getByRole("button", { name: "Edit depth range, 1–2" }),
   ).toBeVisible();
+  const sliderTrack = (await lastSlider.boundingBox())!;
+  const rangeY = sliderTrack.y + sliderTrack.height / 2;
+  for (const [fraction, destination, expected] of [
+    [0.75, sliderTrack.x - 10, "0–1"],
+    [0.25, sliderTrack.x + sliderTrack.width + 10, "1–2"],
+  ] as const) {
+    await page.mouse.move(sliderTrack.x + sliderTrack.width * fraction, rangeY);
+    await page.mouse.down();
+    await page.mouse.move(destination, rangeY, { steps: 4 });
+    await page.mouse.up();
+    await expect(
+      page.getByRole("button", { name: `Edit depth range, ${expected}` }),
+    ).toBeVisible();
+  }
   await lastSlider.press("Home");
   await expect(
     page.getByRole("button", { name: "Edit depth range, 1–1" }),
@@ -150,7 +164,27 @@ test("depth grid and all three exports preserve the Explore extent", async ({
 
   await expect(windowWidth).toHaveValue("1");
   await windowWidth.fill("2");
-  await expect(page.getByText("Frames 2–2 (1)")).toBeVisible();
+  const depthGrid = page.locator(".depth-grid");
+  await expect(depthGrid.getByText("Frames", { exact: true })).toBeVisible();
+  await expect(depthGrid.getByText("0–1", { exact: true })).toBeVisible();
+  await expect(depthGrid.getByText("2–2", { exact: true })).toBeVisible();
+  const depthRows = depthGrid.locator(".grid-row");
+  const firstTile = (await depthRows
+    .nth(0)
+    .locator(".grid-tile")
+    .nth(0)
+    .boundingBox())!;
+  const frameLabel = (await depthRows
+    .nth(0)
+    .locator(".grid-frame-range")
+    .boundingBox())!;
+  const nextRow = (await depthRows
+    .nth(1)
+    .locator(".grid-tile")
+    .nth(0)
+    .boundingBox())!;
+  expect(firstTile.x - frameLabel.x - frameLabel.width).toBeCloseTo(8);
+  expect(nextRow.y - firstTile.y - firstTile.height).toBeCloseTo(8);
   for (const width of [1800, 720]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(displayedAspect).toBeCloseTo(1, 2);
@@ -293,6 +327,32 @@ test("save and reopen restores grid settings and signal visibility", async ({
   await axes.click();
   await expect(axes).not.toBeChecked();
   await page.keyboard.press("Escape");
+
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 520, height: viewport.height });
+  const scrollPositions = await page.locator(".depth-grid").evaluate((grid) => {
+    const heading = grid.querySelector(".grid-frame-heading")!;
+    const range = grid.querySelector(".grid-frame-range")!;
+    const tile = grid.querySelector(".grid-tile")!;
+    const left = (node: Element) => node.getBoundingClientRect().left;
+    const before = {
+      heading: left(heading),
+      range: left(range),
+      tile: left(tile),
+    };
+    grid.scrollLeft = 100;
+    return {
+      scrolled: grid.scrollLeft,
+      headingShift: left(heading) - before.heading,
+      rangeShift: left(range) - before.range,
+      tileShift: left(tile) - before.tile,
+    };
+  });
+  expect(scrollPositions.scrolled).toBeGreaterThan(0);
+  expect(scrollPositions.headingShift).toBe(0);
+  expect(scrollPositions.rangeShift).toBe(0);
+  expect(scrollPositions.tileShift).toBe(-scrollPositions.scrolled);
+  await page.setViewportSize(viewport);
 
   await page.getByRole("button", { name: /^Signals \(\d+\)$/ }).click();
   const picker = page.getByRole("dialog", { name: "Signals to show in grid" });

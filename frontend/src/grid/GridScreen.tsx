@@ -23,8 +23,8 @@ import { useGridProjections } from "./useGridProjections";
 
 const exportIcons = { png: "save", pdf: "document", pptx: "slides" } as const;
 const tileWidths = { small: 230, medium: 350, large: 520 };
-const depthLabelWidth = 145;
-const gridGap = 12;
+const depthLabelWidth = 112;
+const depthGridGap = 8;
 const minTileWidth = 220;
 type GridView = NonNullable<Analysis["spatial"]["grid"]>;
 
@@ -230,13 +230,16 @@ export function GridScreen({
     tileWidth ??
     Math.max(
       minTileWidth,
-      (gridWidth - depthLabelWidth) / Math.max(1, signals.length) - gridGap,
+      (gridWidth - depthLabelWidth) / Math.max(1, signals.length) -
+        depthGridGap,
     );
-  const depthRowHeight = Math.round(Math.min(640, depthTileWidth * 0.75 + 16));
+  const depthTileHeight = Math.round(Math.min(636, depthTileWidth * 0.75 + 12));
+  const depthRowHeight = depthTileHeight + depthGridGap;
   const gridStyle: CSSProperties = depth
     ? ({
         gridTemplateColumns: `${depthLabelWidth}px repeat(${signals.length}, ${tileWidth ? `${tileWidth}px` : `minmax(${minTileWidth}px, 1fr)`})`,
-        "--grid-depth-row-height": `${depthRowHeight}px`,
+        "--grid-depth-tile-height": `${depthTileHeight}px`,
+        "--grid-depth-gap": `${depthGridGap}px`,
       } as CSSProperties)
     : tileWidth
       ? {
@@ -598,14 +601,14 @@ export function GridScreen({
           style={gridStyle}
         >
           {depth && (
-            <>
-              <strong className="grid-heading">Window</strong>
+            <div className="grid-headings">
+              <span className="grid-frame-heading">Frames</span>
               {signals.map(({ id, name }) => (
                 <strong className="grid-heading" key={id}>
                   {name}
                 </strong>
               ))}
-            </>
+            </div>
           )}
           {depth && firstRow > 0 && (
             <div
@@ -616,7 +619,11 @@ export function GridScreen({
           )}
           {windows.slice(firstRow, lastRow).map((window, row) => (
             <div className="grid-row" key={window.start}>
-              {depth && <strong>{windowLabel(window)}</strong>}
+              {depth && (
+                <strong className="grid-frame-range">
+                  {window.start}–{window.end}
+                </strong>
+              )}
               {signals.map(({ id, name }, column) => {
                 const panel =
                   panels[(row + firstRow) * signals.length + column];
