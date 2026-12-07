@@ -98,8 +98,8 @@ If a frame range is selected, the export will be limited to that range.
 The ion map's [**ROI**](#image-roi) button allows you to select a region of interest. The ROI can also be set by clicking and
 dragging directly on the ion map image. Setting an ROI will change the integrated intensity shown in the front projection and
 depth profiles to only include ions from that region. The [**Display…**](#image-display) button allows you to customize display
-settings, such as linear/log color scales, the colormap to use for SIMS data, and the choice to display SIMS ion counts or the
-FIB-SE image. When the SE image is displayed, draw or resize the ROI there just as on the ion map; Shift-drag moves the selection.
+settings such as linear or log colors and the SIMS colormap. When the acquisition includes an SE image, use the **SIMS** and
+**SE** buttons in the panel toolbar to switch images. When the SE image is displayed, draw or resize the ROI there just as on the ion map; Shift-drag moves the selection.
 The colormap menu shows a preview of each color ramp.
 The conversion assumes the SE and SIMS images cover the same physical extent with the same orientation and origin. This alignment
 is not verified, so check it before using the selected region for quantitative interpretation. The Display menu also offers an SE
@@ -109,7 +109,7 @@ Reset returns to the automatic range. These controls adjust image appearance wit
 ### Switch the front projection
 
 The front projection shows the selected signal across the ROI and through the acquisition frames or calibrated depth.
-The **XZ** or **YZ** button shows the current orientation. Select it to switch views.
+Select **XZ** or **YZ** in the panel toolbar to choose the projection orientation.
 
 - **XZ** shows X on the horizontal axis and sums the signal over the ROI's Y extent.
 - **YZ** shows Y on the horizontal axis and sums the signal over the ROI's X extent.

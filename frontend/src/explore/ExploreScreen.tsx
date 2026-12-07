@@ -188,10 +188,6 @@ export function ExploreScreen({
     onMaximize: () => setMax(max === name ? null : name),
     loading: pendingPanels.has(name),
   });
-  const imageName =
-    panels?.ion.signal_name ??
-    a.signals.find((s) => s.id === a.image_signal_id)?.name ??
-    "";
   const coordinate = (name: "profile" | "front", f: number) => {
     const p = panels?.[name];
     return p
@@ -230,7 +226,6 @@ export function ExploreScreen({
       : "";
   };
   const ionState = panelStates.ion ?? a;
-  const ionFrames = panels?.ion.frame_range;
   return (
     <main
       className="explore-screen"
@@ -364,17 +359,28 @@ export function ExploreScreen({
                     : panels?.ion
                 }
                 expectedKind="image"
-                status={
-                  <span>
-                    {ionState.display.image === "se"
-                      ? "SE · native pixels"
-                      : imageName}
-                    {ionFrames && ` · frames ${ionFrames[0]}–${ionFrames[1]}`}
-                    {pendingPanels.has("ion") ? " · Updating…" : ""}
-                  </span>
-                }
                 toolbarControls={
                   <>
+                    {a.has_se && (
+                      <div
+                        className="plot-segmented-control"
+                        role="group"
+                        aria-label="Image source"
+                      >
+                        <button
+                          aria-pressed={a.display.image === "sims"}
+                          onClick={() => display({ image: "sims" })}
+                        >
+                          SIMS
+                        </button>
+                        <button
+                          aria-pressed={a.display.image === "se"}
+                          onClick={() => display({ image: "se" })}
+                        >
+                          SE
+                        </button>
+                      </div>
+                    )}
                     <ROIControls analysis={a} send={send} />
                     <ImageDisplayControls
                       analysis={a}
@@ -600,24 +606,26 @@ export function ExploreScreen({
                 panel={panels?.front}
                 expectedKind="image"
                 toolbarControls={
-                  <button
-                    title={`Switch to ${a.display.front_orientation === "xz" ? "Y-Z" : "X-Z"} projection`}
-                    aria-label={`Switch to ${a.display.front_orientation === "xz" ? "Y-Z" : "X-Z"} projection`}
-                    onClick={() =>
-                      display({
-                        front_orientation:
-                          a.display.front_orientation === "xz" ? "yz" : "xz",
-                      })
-                    }
+                  <div
+                    className="plot-segmented-control"
+                    role="group"
+                    aria-label="Projection orientation"
                   >
-                    {a.display.front_orientation.toUpperCase()}
-                  </button>
-                }
-                status={
-                  <span>
-                    {panels?.front.signal_name ?? ""} · {coverage("front")}
-                    {pendingPanels.has("front") ? " · Updating…" : ""}
-                  </span>
+                    {(["xz", "yz"] as const).map((orientation) => (
+                      <button
+                        key={orientation}
+                        aria-pressed={
+                          a.display.front_orientation === orientation
+                        }
+                        onClick={() => {
+                          if (a.display.front_orientation !== orientation)
+                            display({ front_orientation: orientation });
+                        }}
+                      >
+                        {orientation.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
                 }
                 selection={
                   depthSelection("front")

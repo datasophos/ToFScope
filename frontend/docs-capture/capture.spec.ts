@@ -90,10 +90,10 @@ test("capture documentation views using the synthetic demo", async ({
     .locator("option")
     .filter({ hasText: /^Al ·/ });
   await expect(al).toHaveCount(1);
-  await page
-    .getByLabel("Image signal")
-    .selectOption((await al.getAttribute("value"))!);
-  await expect(page.getByTestId("panel-ion")).toContainText("Al");
+  const imageSignal = page.getByLabel("Image signal");
+  const alSignal = (await al.getAttribute("value"))!;
+  await imageSignal.selectOption(alSignal);
+  await expect(imageSignal).toHaveValue(alSignal);
   await expect(
     page.getByTestId("panel-spectrum").locator("canvas").first(),
   ).toBeVisible();
@@ -160,20 +160,21 @@ test("capture documentation views using the synthetic demo", async ({
     .getByRole("button", { name: "Discard and continue", exact: true })
     .click();
   await page.setViewportSize({ width: 2400, height: 1100 });
-  await page.getByTestId("panel-front").screenshot({
+  const front = page.getByTestId("panel-front");
+  await expect(
+    front.getByRole("button", { name: "XZ", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await settleCanvas(front.locator("canvas").first());
+  await front.screenshot({
     path: join(output!, "tofscope-front-projection-xz.png"),
     animations: "disabled",
   });
-  await page
-    .getByTestId("panel-front")
-    .getByRole("button", { name: "Switch to Y-Z projection" })
-    .click();
-  await expect(
-    page
-      .getByTestId("panel-front")
-      .getByRole("button", { name: "Switch to X-Z projection" }),
-  ).toBeVisible();
-  await page.getByTestId("panel-front").screenshot({
+  const yz = front.getByRole("button", { name: "YZ", exact: true });
+  await yz.click();
+  await expect(yz).toHaveAttribute("aria-pressed", "true");
+  await expect(front).toHaveAttribute("data-x-axis", "Y (µm)");
+  await settleCanvas(front.locator("canvas").first());
+  await front.screenshot({
     path: join(output!, "tofscope-front-projection-yz.png"),
     animations: "disabled",
   });

@@ -1,6 +1,6 @@
 import { manageSignals, addSignal } from "./signal-controls";
 import { test, expect } from "@playwright/test";
-test("old image data keeps its own label during a delayed signal switch", async ({
+test("old image stays visible during a delayed signal switch", async ({
   page,
 }) => {
   await page.setExtraHTTPHeaders({
@@ -19,7 +19,12 @@ test("old image data keeps its own label during a delayed signal switch", async 
   await page.getByRole("button", { name: "◫ a.h5" }).dblclick();
   const ion = page.getByTestId("panel-ion");
   await expect(ion.locator("canvas").first()).toBeVisible();
-  const before = await ion.locator(".plot-status").innerText();
+  const before = (await ion.getAttribute("data-content-version"))!;
+  const loading = ion.getByRole("status", { name: "Loading image plot" });
+  await expect(ion.locator(".plot-status")).toHaveCount(0);
+  await expect(
+    page.getByTestId("panel-front").locator(".plot-status"),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Add signal", exact: true }).click();
   await page
     .getByRole("listbox", { name: "Stored signals" })
@@ -46,12 +51,12 @@ test("old image data keeps its own label during a delayed signal switch", async 
   });
   await row.getByRole("radio").click();
   await waiting;
-  await expect(ion.locator(".plot-status")).toContainText(before);
-  await expect(ion.locator(".plot-status")).toContainText("Updating");
+  await expect(ion).toHaveAttribute("data-content-version", before);
+  await expect(loading).toBeVisible();
   release();
-  await expect(ion.locator(".plot-status")).not.toContainText("Updating");
+  await expect(loading).toBeHidden();
   await expect(row.getByRole("radio")).toBeChecked();
-  expect(await ion.locator(".plot-status").innerText()).not.toEqual(before);
+  await expect(ion).not.toHaveAttribute("data-content-version", before);
 
   const firstSignal = page.getByTestId("signal-row").first().getByRole("radio");
   const profileResponse = () =>
@@ -68,22 +73,24 @@ test("old image data keeps its own label during a delayed signal switch", async 
   expect(
     new URL((await returning).url()).searchParams.get("panels"),
   ).not.toContain("front");
-  await expect(ion.locator(".plot-status")).toHaveText(before);
+  await expect(ion).toHaveAttribute("data-content-version", before);
 
   await page.getByRole("button", { name: "Close Manage signals" }).click();
-  await ion.getByRole("button", { name: "Image display settings" }).click();
-  await page.getByLabel("Image", { exact: true }).selectOption("se");
+  await page
+    .getByRole("group", { name: "Image source" })
+    .getByRole("button", { name: "SE", exact: true })
+    .click();
   await expect(
     ion.getByRole("heading", { name: "SE Image", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Close Image display" }).click();
+  await expect(ion.locator(".plot-status")).toHaveCount(0);
   await manageSignals(page);
   const switching = profileResponse();
   await row.getByRole("radio").click();
   expect(
     new URL((await switching).url()).searchParams.get("panels"),
   ).not.toContain("ion");
-  await expect(ion.locator(".plot-status")).not.toContainText("Updating");
+  await expect(loading).toBeHidden();
 });
 
 test("a stale open draft cannot overwrite a newer completed edit from another view", async ({

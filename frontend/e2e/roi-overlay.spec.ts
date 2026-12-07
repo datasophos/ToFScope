@@ -148,8 +148,11 @@ test("SE image selection updates the SIMS ROI and display controls reset", async
     .click();
   await page.getByRole("button", { name: "◫ a.h5", exact: true }).dblclick();
   const panel = page.getByTestId("panel-ion");
+  await page
+    .getByRole("group", { name: "Image source" })
+    .getByRole("button", { name: "SE", exact: true })
+    .click();
   await panel.getByRole("button", { name: "Image display settings" }).click();
-  await page.getByLabel("Image", { exact: true }).selectOption("se");
   await expect(page.getByLabel("Preview intensity histogram")).toBeVisible();
   const imageBox = (await panel
     .getByTestId("selection-overlay")
@@ -158,8 +161,8 @@ test("SE image selection updates the SIMS ROI and display controls reset", async
   const dialogBox = (await dialog.boundingBox())!;
   expect(dialogBox.x).toBeGreaterThanOrEqual(imageBox.x + imageBox.width);
   await expect(
-    page.getByLabel("Image", { exact: true }).locator('option[value="se"]'),
-  ).toHaveText("SE");
+    panel.getByRole("button", { name: "SE", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const lower = page.getByLabel("Lower level value");
   const defaultLower = await lower.inputValue();
   const canvas = panel.locator("canvas").first();
@@ -172,13 +175,17 @@ test("SE image selection updates the SIMS ROI and display controls reset", async
   await expect
     .poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).toDataURL()))
     .not.toBe(before);
+  const allFramesVersion = (await panel.getAttribute("data-content-version"))!;
   await page.getByRole("button", { name: "Single frame", exact: true }).click();
-  await expect(panel).toContainText("frames 0–0");
+  await expect(panel).not.toHaveAttribute(
+    "data-content-version",
+    allFramesVersion,
+  );
   await expect(lower).toHaveValue("6");
   await dialog.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(lower).not.toHaveValue(defaultLower);
   await page.getByRole("button", { name: "All frames", exact: true }).click();
-  await expect(panel).toContainText("frames 0–2");
+  await expect(panel).toHaveAttribute("data-content-version", allFramesVersion);
   await expect(lower).toHaveValue(defaultLower);
   await page.getByRole("button", { name: "Close Image display" }).click();
   await expect(panel.getByRole("heading", { name: /SE Image/ })).toBeVisible();
@@ -232,9 +239,12 @@ test("front projection switches between XZ and YZ", async ({ page }) => {
   await page.getByRole("button", { name: "◫ a.h5", exact: true }).dblclick();
   const panel = page.getByTestId("panel-front");
   const toggle = panel.getByRole("button", {
-    name: "Switch to Y-Z projection",
+    name: "YZ",
+    exact: true,
   });
-  await expect(toggle).toHaveText("XZ");
+  await expect(
+    panel.getByRole("button", { name: "XZ", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(panel).toHaveAttribute("data-x-axis", /X/);
   const fullProjection = await panel.getAttribute("data-content-version");
   await page.getByRole("button", { name: /^ROI:/ }).click();
@@ -255,11 +265,9 @@ test("front projection switches between XZ and YZ", async ({ page }) => {
       projectionRequests.push(request.url());
   });
   await toggle.click();
-  await expect(
-    panel.getByRole("button", { name: "Switch to X-Z projection" }),
-  ).toHaveText("YZ");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(panel).toHaveAttribute("data-x-axis", /Y/);
-  await panel.getByRole("button", { name: "Switch to X-Z projection" }).click();
+  await panel.getByRole("button", { name: "XZ", exact: true }).click();
   await expect(panel).toHaveAttribute("data-x-axis", /X/);
   await toggle.click();
   await expect(panel).toHaveAttribute("data-x-axis", /Y/);
@@ -277,7 +285,7 @@ test("YZ projection refreshes when the ROI X bounds change", async ({
     .click();
   await page.getByRole("button", { name: "◫ a.h5", exact: true }).dblclick();
   const front = page.getByTestId("panel-front");
-  await front.getByRole("button", { name: "Switch to Y-Z projection" }).click();
+  await front.getByRole("button", { name: "YZ", exact: true }).click();
   await expect(front).toHaveAttribute("data-x-axis", /Y/);
   await expect(front).toHaveAttribute("data-content-version", /.+/);
   const before = await front.getAttribute("data-content-version");

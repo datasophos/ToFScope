@@ -21,8 +21,10 @@ test("image loading indicator is centered on the image while switching to SE", a
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
-  await panel.getByRole("button", { name: "Image display settings" }).click();
-  await page.getByLabel("Image", { exact: true }).selectOption("se");
+  await page
+    .getByRole("group", { name: "Image source" })
+    .getByRole("button", { name: "SE", exact: true })
+    .click();
   const loader = panel.getByRole("status", { name: "Loading image plot" });
   await expect(loader).toBeVisible();
   await expect(loader.locator(".plot-loading-message")).toHaveCSS(

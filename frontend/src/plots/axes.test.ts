@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { axisTitle, formatTick, plotInsets } from "./axes";
+import { axisTitle, formatImageTick, formatTick, plotInsets } from "./axes";
 test("scientific axes identify frame, depth and spatial units", () => {
   expect(axisTitle({ name: "frame", unit: "frame" })).toBe("Frame");
   expect(axisTitle({ name: "depth", unit: "µm" })).toBe("Depth (µm)");
@@ -27,4 +27,13 @@ test("frame labels and hover positions are integer acquisition frames", async ()
   expect(formatPosition(2.5, { unit: "frame", values: [0, 1, 2] })).toBe("2");
   expect(formatPosition(-0.5, { unit: "frame", values: [0, 1, 2] })).toBe("0");
   expect(formatPosition(0.125, { unit: "nm", values: [0, 1] })).toBe("0.125");
+});
+
+test("cropped image labels shorten ROI edges and keep nearby tiny ticks distinct", () => {
+  expect(formatImageTick(4.0625, [4.0625, 16.25])).toBe("4.06");
+  expect(formatImageTick(6, [4.0625, 16.25])).toBe("6");
+  expect(formatImageTick(0, [0, 20])).toBe("0");
+  const tinyRange: [number, number] = [0.005024, 0.005074];
+  expect(formatImageTick(0.005024, tinyRange)).toBe("0.005024");
+  expect(formatImageTick(0.00503, tinyRange)).toBe("0.00503");
 });

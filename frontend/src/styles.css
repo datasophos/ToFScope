@@ -872,9 +872,9 @@ small {
   font-weight: 600;
   margin: 4px 0;
 }
-.spectrum-source { display: inline-flex; align-items: center; height: 28px; box-sizing: border-box; padding: 2px; border: 1px solid #bccbd2; border-radius: 7px; background: #e4eaee; }
-.plot-panel header .spectrum-source button { height: 22px; min-height: 0; border: 0; border-radius: 5px; color: #526b7a; background: transparent; padding: 2px 9px; }
-.plot-panel header .spectrum-source button[aria-pressed="true"] { background: #315e72; color: white; }
+:is(.spectrum-source, .plot-segmented-control) { display: inline-flex; align-items: center; height: 28px; box-sizing: border-box; padding: 2px; border: 1px solid #bccbd2; border-radius: 7px; background: #e4eaee; }
+.plot-panel header :is(.spectrum-source, .plot-segmented-control) button { height: 22px; min-height: 0; border: 0; border-radius: 5px; color: #526b7a; background: transparent; padding: 2px 9px; }
+.plot-panel header :is(.spectrum-source, .plot-segmented-control) button[aria-pressed="true"] { background: #315e72; color: white; }
 .spectrum-actions { position: relative; }
 .spectrum-actions summary { cursor: pointer; list-style: none; border: 1px solid #bccbd2; border-radius: 5px; padding: 3px 9px; font-size: 11px; height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; }
 .plot-panel header .spectrum-source + span > button, .plot-panel header .spectrum-source ~ span > button { height: 28px; }
@@ -1549,17 +1549,28 @@ small {
 }
 
 /* Display options float over the workspace rather than shrinking the image. */
-.image-display-settings > label {
+.image-display-colormap { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 6px; }
+.tool-popover .popover-check-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
-.image-display-settings > label:has(input[type="checkbox"]) {
-  justify-content: flex-start;
+.popover-check-row:hover,
+.popover-check-row:focus-within {
+  background: #e8f1f3;
 }
-.image-display-colormap { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.popover-check-row .signal-choice {
+  flex: none;
+}
+.popover-check-row input {
+  margin: 0;
+}
 .image-display-colormap > span { white-space: nowrap; }
 .image-display-colormap .colormap-trigger { width: 150px; }
 .volume-colormap-control { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
@@ -1570,10 +1581,6 @@ small {
 .colormap-menu { padding: 4px; border: 1px solid #c6d5dc; border-radius: 8px; background: white; box-shadow: 0 8px 24px #16374844; }
 .colormap-menu button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; text-align: left; padding: 7px; }
 .colormap-menu button.active { background: #e8f1f3; }
-.image-display-settings select {
-  max-width: 190px;
-  min-width: 0;
-}
 .plot-controls .control-popover {
   min-width: 0;
   max-width: 100%;

@@ -41,14 +41,6 @@ export function ImageDisplayControls({
           className="image-display-settings"
           onClose={() => setOpen(false)}
         >
-          <label>
-            <input
-              type="checkbox"
-              checked={a.display.log}
-              onChange={(e) => display({ log: e.target.checked })}
-            />
-            Log colors
-          </label>
           <div className="image-display-colormap">
             <span>SIMS colormap</span>
             <ColormapPicker
@@ -69,16 +61,15 @@ export function ImageDisplayControls({
               }
             />
           </div>
-          <label>
-            Image{" "}
-            <select
-              aria-label="Image"
-              value={a.display.image}
-              onChange={(e) => display({ image: e.target.value })}
-            >
-              <option value="sims">SIMS</option>
-              {a.has_se && <option value="se">SE</option>}
-            </select>
+          <label className="popover-check-row">
+            <span className="signal-choice">
+              <input
+                type="checkbox"
+                checked={a.display.log}
+                onChange={(e) => display({ log: e.target.checked })}
+              />
+            </span>
+            Log colors
           </label>
           {a.display.image === "se" &&
             (sePanel && values.length ? (

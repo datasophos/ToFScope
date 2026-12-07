@@ -95,8 +95,11 @@ export function SelectionOverlay({
   palette,
   selectionMode = "select",
 }: Props) {
+  const useCyan = ["magma", "inferno", "plasma", "lajolla"].includes(
+    palette ?? "",
+  );
   const appearance = image
-    ? palette === "magma"
+    ? useCyan
       ? { color: "#22e6ee", halo: "#095a63" }
       : palette === "gray"
         ? { color: "#00b8a9", halo: "#064d49" }

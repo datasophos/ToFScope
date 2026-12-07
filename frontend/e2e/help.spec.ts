@@ -133,11 +133,8 @@ test("Escape dismisses help before restoring a maximized plot", async ({
 test("SE image help follows the displayed image type", async ({ page }) => {
   const tooltip = page.getByRole("tooltip");
   await page
-    .getByRole("button", { name: "Image display settings", exact: true })
-    .click();
-  await page.getByLabel("Image", { exact: true }).selectOption("se");
-  await page
-    .getByRole("button", { name: "Close Image display", exact: true })
+    .getByRole("group", { name: "Image source" })
+    .getByRole("button", { name: "SE", exact: true })
     .click();
   await page
     .getByRole("button", { name: "SE Image help", exact: true })
@@ -153,11 +150,8 @@ test("plot heading help stays clickable beside toolbars with larger text", async
     content: ".plot-panel header h2 { font-size: 20px; }",
   });
   await page
-    .getByRole("button", { name: "Image display settings", exact: true })
-    .click();
-  await page.getByLabel("Image", { exact: true }).selectOption("se");
-  await page
-    .getByRole("button", { name: "Close Image display", exact: true })
+    .getByRole("group", { name: "Image source" })
+    .getByRole("button", { name: "SE", exact: true })
     .click();
   for (const label of [
     "SE Image",

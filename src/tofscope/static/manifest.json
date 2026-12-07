@@ -1,13 +1,13 @@
 {
   "assets": {
-    "assets/VtkScene-CwskMMIr.js": "22d77ba2465c65cd5c9f2624f5b6ce67c06c3155db546ee9550c9d8094241ca9",
+    "assets/VtkScene-B0kSY_02.js": "6e4c3691dc9338eb1795a3d4cef0629a0de4e53e05c145db4f14bd2b590bada3",
     "assets/datasophos-wordmark.png": "d727f11ef2aa8fe9b0d7780d28e33e0785956ca7f38a23c90c594d56253fad04",
     "assets/favicon.svg": "dcdec3e4480df28e57a9d9fa123347d551765651ab764bb53ec7f13f74f1e3f2",
-    "assets/index-BZ7sfgZr.css": "6b82723aeab144e08665f131fcd9bd248bded510d7538252a8b2b99c2499f301",
-    "assets/index-CNvOI-a3.js": "8dd36ee533fd10bd9fe4e6a599d20732b99780679824035ca1f572a6d58868fe",
-    "index.html": "a90cdc99116233abfc704cdd20aa884c4aa2b844795cd1bd52a2a6f3534da3cf",
+    "assets/index-COZGKf-g.css": "f51be9e9435a6094700b5b8ae0dbb4bdaafa03338856c4a009034e0a3e5cc732",
+    "assets/index-DhY4SSrg.js": "272a9654f21a9706198a5c6fc877c8282dcda70cc7fa8bcc7b43911eee9a1c22",
+    "index.html": "97cdb70ddd2c873b8626bf2664db93a9c2e3022594b36e985458a6bc4ae902eb",
     "licenses/matplotlib.txt": "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc"
   },
-  "source_sha256": "cc59ddf1dfe6786bf6fd23d2f1557dc18c789463b45c70c242c05790ff05caf2",
+  "source_sha256": "28ea0197fff07f5b0f2115b7a3e26f3c7190f16183f361b9f07566341b678b6f",
   "version": "0.5.0"
 }

@@ -23,6 +23,20 @@ export function formatTick(value: number) {
     : String(rounded);
 }
 
+export function formatImageTick(value: number, range: [number, number]) {
+  const span = Math.abs(range[1] - range[0]);
+  if (
+    !Number.isFinite(value) ||
+    !Number.isFinite(span) ||
+    span === 0 ||
+    span >= 1e5
+  )
+    return formatTick(value);
+  // Keep ROI-edge labels short and retain precision when the field of view is tiny.
+  const decimals = Math.min(16, Math.max(2, 1 - Math.floor(Math.log10(span))));
+  return String(Number(value.toFixed(decimals)));
+}
+
 export function formatFrameTick(value: number) {
   return Number.isInteger(value) ? String(value) : "";
 }

@@ -1,5 +1,10 @@
 import { formatNumber } from "../shared/numbers";
-import { formatTick, formatFrameTick, plotInsets } from "./axes";
+import {
+  formatTick,
+  formatFrameTick,
+  formatImageTick,
+  plotInsets,
+} from "./axes";
 import type { Panel } from "../api/client";
 import { rowSpans } from "../calibration/coordinates";
 import { imageRaster } from "./imageRaster";
@@ -248,7 +253,11 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
           max: d.xRange[1],
           axisLabel: {
             fontSize: 10,
-            formatter: d.xInteger ? formatFrameTick : formatTick,
+            formatter: d.xInteger
+              ? formatFrameTick
+              : d.kind === "image"
+                ? (value: number) => formatImageTick(value, d.xRange)
+                : formatTick,
             showMaxLabel: false,
             color: "#425d6b",
           },
@@ -276,7 +285,11 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
           max: d.yRange[1],
           axisLabel: {
             fontSize: 10,
-            formatter: d.yInteger ? formatFrameTick : formatTick,
+            formatter: d.yInteger
+              ? formatFrameTick
+              : d.kind === "image"
+                ? (value: number) => formatImageTick(value, d.yRange)
+                : formatTick,
             showMaxLabel: false,
             color: "#425d6b",
           },
