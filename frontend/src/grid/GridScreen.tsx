@@ -221,11 +221,8 @@ export function GridScreen({
   const windowWidth = depth ? width : frameCount;
   const windowCount = Math.ceil(frameCount / windowWidth);
   const tooLarge = gridExceedsBudget(windowCount * signals.length, tilePixels);
-  const windows = useMemo(
-    () =>
-      tooLarge || !signals.length ? [] : partitionFrames(start, end, windowWidth),
-    [tooLarge, signals.length, start, end, windowWidth],
-  );
+  const windows =
+    tooLarge || !signals.length ? [] : partitionFrames(start, end, windowWidth);
   const inputs = windows.flatMap(({ start, end }) =>
     signals.map(({ id }) => ({
       signal_id: id,
