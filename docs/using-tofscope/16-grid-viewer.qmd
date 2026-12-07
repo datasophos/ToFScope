@@ -14,7 +14,7 @@ For instructions on defining signals and changing the ROI, see
 
 ## Choose a projection
 
-Use the [projection buttons](#grid-image-modes) to switch between the view modes.
+Use the [projection buttons](#grid-image-modes) to switch between the different Grid Viewer modes.
 
 ```{=html}
 <figure class="figure">
@@ -100,13 +100,20 @@ the frame range, the active ROI in pixels, and color scaling.
 Depth mode exports label each signal column and frame row once per page
 or slide. The footer records the ROI, color scaling, and any shorter final window.
 
-Use **Save as…** to keep working with the same grid after reopening the
-analysis. The saved copy restores the selected view and Grid Viewer settings,
+As with the other tools in ToFScope, using the **Save as…** button will store
+the grid viewer's state in a saved copy of the analysis. When you reopen the
+analysis, the saved copy restores the Grid Viewer settings,
 including projection mode, frame range, window width, visible signals, and
-display options. See [Saving and exports](14-saving-and-exports.qmd).
+display options. See [Saving and exports](14-saving-and-exports.qmd) for more detail.
+
+## Limitations
 
 The browser can load up to 1,024 projections and 16 million projection pixels
 per grid. To load fewer projections, narrow the frame range in Depth mode, hide
-some signals, or increase the window width. A smaller ROI reduces the pixel count. If the
-full grid is too large for PNG, export to PDF or PowerPoint to split it across
-pages or slides.
+some signals, or increase the window width. A smaller ROI will also reduce the
+pixel count. If the full grid is too large for a PNG export, you can instead export to PDF or PowerPoint to split it across pages or slides.
+
+Currently, the grid viewer does not take into account any physical depth 
+calibration defined in the analysis. The frame range and window width are in 
+acquisition frames, not physical depth units. This feature may be added in a 
+future release of ToFScope.
