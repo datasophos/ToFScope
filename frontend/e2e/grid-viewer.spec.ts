@@ -130,6 +130,24 @@ test("depth grid and all three exports preserve the Explore extent", async ({
 
   await page.getByRole("button", { name: "Depth", exact: true }).click();
   const windowWidth = page.getByLabel("Frames per window");
+  const toolbar = page.locator(".grid-controls");
+  const widthBox = (await windowWidth.boundingBox())!;
+  for (const control of [
+    toolbar.getByRole("group", { name: "Projection" }),
+    toolbar.getByLabel("Grid colormap", { exact: true }),
+    toolbar.getByRole("button", { name: /^Edit depth range/ }),
+    toolbar.getByRole("button", { name: "Display options", exact: true }),
+    toolbar.getByRole("button", { name: /^Signals/ }),
+    toolbar.getByRole("button", { name: /^Export/ }),
+  ]) {
+    const box = (await control.boundingBox())!;
+    expect(box.height).toBe(widthBox.height);
+    expect(box.y).toBeCloseTo(widthBox.y);
+  }
+  expect(widthBox.y).toBeCloseTo(
+    (await toolbar.locator(".frame-range-slider-track").boundingBox())!.y,
+  );
+
   await expect(windowWidth).toHaveValue("1");
   await windowWidth.fill("2");
   await expect(page.getByText("Frames 2–2 (1)")).toBeVisible();

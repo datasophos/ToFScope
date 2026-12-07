@@ -41,18 +41,7 @@ export function FrameRangeSlider({
     `${lastFrame ? (frame / lastFrame) * 100 : 0}%`;
   return (
     <div className="frame-range-slider" role="group" aria-label="Depth range">
-      <div className="frame-range-slider-values">
-        <strong>Depth range</strong>
-        <button
-          type="button"
-          aria-label={`Edit depth range, ${first}–${last}`}
-          aria-haspopup="dialog"
-          aria-expanded={editing}
-          onClick={onEdit}
-        >
-          {first}–{last}
-        </button>
-      </div>
+      <span>Depth range</span>
       <div
         className="frame-range-slider-track"
         data-overlap={first === last || undefined}
@@ -93,6 +82,16 @@ export function FrameRangeSlider({
           onChange={(event) => change(1, event.currentTarget.valueAsNumber)}
         />
       </div>
+      <button
+        className="frame-range-slider-value"
+        type="button"
+        aria-label={`Edit depth range, ${first}–${last}`}
+        aria-haspopup="dialog"
+        aria-expanded={editing}
+        onClick={onEdit}
+      >
+        {first}–{last}
+      </button>
     </div>
   );
 }

@@ -383,28 +383,29 @@ export function GridScreen({
             </ToolPopover>
           )}
           {depth && (
-            <>
-              <label onBlur={() => setWidthDraft(undefined)}>
-                Window width{" "}
-                <PreciseNumberInput
-                  label="Frames per window"
-                  value={widthDraft ?? String(width)}
-                  onChange={(text) => {
-                    setWidthDraft(text);
-                    const windowWidth = Number(text);
-                    if (
-                      text === "" ||
-                      (Number.isSafeInteger(windowWidth) && windowWidth >= 1)
-                    )
-                      updateGrid({
-                        window_width: text === "" ? null : windowWidth,
-                      });
-                  }}
-                  min={1}
-                  step={1}
-                />
-              </label>
-            </>
+            <label
+              className="grid-window-width"
+              onBlur={() => setWidthDraft(undefined)}
+            >
+              <span>Window width</span>
+              <PreciseNumberInput
+                label="Frames per window"
+                value={widthDraft ?? String(width)}
+                onChange={(text) => {
+                  setWidthDraft(text);
+                  const windowWidth = Number(text);
+                  if (
+                    text === "" ||
+                    (Number.isSafeInteger(windowWidth) && windowWidth >= 1)
+                  )
+                    updateGrid({
+                      window_width: text === "" ? null : windowWidth,
+                    });
+                }}
+                min={1}
+                step={1}
+              />
+            </label>
           )}
         </div>
         <ColormapPicker
