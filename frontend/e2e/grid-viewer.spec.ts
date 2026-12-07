@@ -26,6 +26,11 @@ test("depth grid and all three exports preserve the Explore extent", async ({
     page.getByRole("tabpanel", { name: "Grid Viewer" }),
   ).toBeVisible();
 
+  const exportButton = page.getByRole("button", { name: "Export…" });
+  await expect(exportButton).toBeEnabled();
+  // Hold any unexpected projection reload so it cannot mask a loading state.
+  await page.route("**/grid/projections", (route) => route.abort());
+
   await page.getByLabel("Grid colormap", { exact: true }).click();
   const gray = page.getByRole("option", { name: "Grayscale", exact: true });
   await expect(gray.locator(".colormap-swatch")).toHaveCSS(
@@ -33,6 +38,12 @@ test("depth grid and all three exports preserve the Explore extent", async ({
     "linear-gradient(to right, rgb(0, 0, 0) 0%, rgb(255, 255, 255) 100%)",
   );
   await gray.click();
+  await expect(page.getByLabel("Grid colormap", { exact: true })).toContainText(
+    "Grayscale",
+  );
+  await expect(exportButton).toBeEnabled();
+  await page.unroute("**/grid/projections");
+
   const canvas = page.locator(".grid-projection-raster").first();
   await expect
     .poll(() =>

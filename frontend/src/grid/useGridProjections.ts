@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError, request, type Analysis, type Panel } from "../api/client";
 import type { components } from "../api/generated";
 
@@ -9,7 +9,25 @@ export function useGridProjections(
   tiles: Tile[],
   visibleStart: number,
 ) {
-  const key = JSON.stringify([analysis.id, analysis.revision, tiles]);
+  const { id, revision, dataset, roi, fov_um, shape } = analysis;
+  const selected = new Set(tiles.map((tile) => tile.signal_id));
+  const key = JSON.stringify([
+    tiles,
+    id,
+    dataset.generation,
+    roi,
+    fov_um,
+    shape,
+    analysis.signals
+      .filter((signal) => selected.has(signal.id))
+      .map(({ id, name, recipe, recipe_version, materialization_id }) => [
+        id,
+        name,
+        recipe,
+        recipe_version,
+        materialization_id,
+      ]),
+  ]);
   const [result, setResult] = useState<{
     key: string;
     panels: (Panel | undefined)[];
@@ -21,15 +39,27 @@ export function useGridProjections(
     loaded: 0,
   });
 
+  const checkpoint = useRef(result);
   const priority = useEffectEvent(() => visibleStart);
 
   useEffect(() => {
-    const [id, revision, inputs] = JSON.parse(key) as [string, number, Tile[]];
+    const [inputs] = JSON.parse(key) as [Tile[]];
     if (!inputs.length) return;
+    const previous = checkpoint.current;
+    const panels: (Panel | undefined)[] =
+      previous.key === key ? previous.panels.slice() : Array(inputs.length);
+    const pending = new Set(
+      Array.from(inputs.keys()).filter((index) => panels[index] === undefined),
+    );
+    if (!pending.size) return;
     const controller = new AbortController();
-    const panels: (Panel | undefined)[] = Array(inputs.length);
-    const pending = new Set(inputs.keys());
-    let loaded = 0;
+    let loaded = inputs.length - pending.size;
+    function publish(error?: string) {
+      const next = { key, panels: panels.slice(), loaded, error };
+      checkpoint.current = next;
+      setResult(next);
+    }
+    if (previous.key === key && previous.error) publish();
     async function fetchBatch(batch: Tile[]): Promise<Panel[]> {
       try {
         const result = await request<{ tiles: Panel[] }>(
@@ -73,20 +103,20 @@ export function useGridProjections(
             pending.delete(index);
           }
           const batch = await fetchBatch(indices.map((index) => inputs[index]));
+          if (controller.signal.aborted) return;
           for (const [offset, index] of indices.entries())
             panels[index] = batch[offset];
           loaded += indices.length;
-          if (!controller.signal.aborted)
-            setResult({ key, panels: panels.slice(), loaded });
+          publish();
         }
       } catch (error) {
         if (!controller.signal.aborted)
-          setResult({ key, panels, loaded, error: String(error) });
+          publish(String(error));
       }
     }
     void load();
     return () => controller.abort();
-  }, [key]);
+  }, [id, key, revision]);
 
   return result.key === key
     ? result

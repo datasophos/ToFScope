@@ -44,3 +44,11 @@ test("labels the visible columns and frame rows once per depth page", async () =
     "1200–1300",
   ]);
 });
+
+test("bounds the export canvas for a long side projection", async () => {
+  const { exportCanvasSize } = await import("./exportGrid");
+  const { width, height } = exportCanvasSize(128, 8000);
+  expect(width * height).toBeLessThanOrEqual(16_000_000);
+  expect(width / height).toBeCloseTo(216 / 173);
+  expect(exportCanvasSize(128, 128)).toEqual({ width: 900, height: 721 });
+});

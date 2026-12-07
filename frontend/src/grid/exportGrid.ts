@@ -39,6 +39,15 @@ export function paginateGrid(
 const plotWidth = 216;
 const plotHeight = 173;
 
+export function exportCanvasSize(rasterWidth: number, rasterHeight: number) {
+  const aspect = plotWidth / plotHeight;
+  const width = Math.min(
+    4096,
+    Math.max((plotWidth * exportDpi) / 72, rasterWidth, rasterHeight * aspect),
+  );
+  return { width: Math.ceil(width), height: Math.ceil(width / aspect) };
+}
+
 function drawTile(
   context: CanvasRenderingContext2D,
   raster: HTMLCanvasElement,
@@ -82,21 +91,11 @@ function image(
   const raster = cellRaster(cell, palette, reversed);
   if (!raster) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(
-    Math.max(
-      (plotWidth * exportDpi) / 72,
-      raster.width,
-      (raster.height * plotWidth) / plotHeight,
-    ),
-  );
-  canvas.height = Math.ceil(
-    Math.max(
-      (plotHeight * exportDpi) / 72,
-      raster.height,
-      (raster.width * plotHeight) / plotWidth,
-    ),
-  );
-  const context = canvas.getContext("2d")!;
+  const { width, height } = exportCanvasSize(raster.width, raster.height);
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not allocate the projection canvas.");
   context.scale(canvas.width / plotWidth, canvas.height / plotHeight);
   context.imageSmoothingEnabled = false;
   drawTile(context, raster, cell, palette, features, reversed);

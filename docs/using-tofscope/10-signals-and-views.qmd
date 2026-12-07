@@ -10,7 +10,8 @@ Hover over, focus, or tap a number to see its description.
 
 ```{=html}
 <div class="explore-overview">
-  <img src="../assets/tofscope-explore-numbered.svg" alt="The Explore workspace, with six numbered controls and plots described below.">
+  <img src="../assets/tofscope-explore-numbered.svg" alt="The Explore workspace with the Grid Viewer tab and six numbered controls and plots described below.">
+  <span id="image-grid-viewer" class="explore-highlight" style="left:52.2%;top:7.7%;width:6.3%;height:3.6%" aria-hidden="true"></span>
   <span id="image-signals" class="explore-highlight" style="left:0.7%;top:11.35%;width:33%;height:4%" aria-hidden="true"></span>
   <span id="image-add-signal" class="explore-highlight" style="left:85.4%;top:11.35%;width:6.5%;height:4%" aria-hidden="true"></span>
   <span id="image-create-signal" class="explore-highlight" style="left:49.1%;top:21.7%;width:4.3%;height:3%" aria-hidden="true"></span>
@@ -196,5 +197,5 @@ The calculation reads the selected pixels and inclusive frame range from the raw
 
 ## Grid Viewer
 
-Open **Grid Viewer** to compare top and side projections across signals or
-follow them through consecutive frame windows. See the [Grid Viewer guide](16-grid-viewer.qmd).
+The [**Grid Viewer** tab](#image-grid-viewer) allows you to compare top and side projections across
+signals or follow them through consecutive depth frame windows. See the [Grid Viewer guide](16-grid-viewer.qmd) for more details.

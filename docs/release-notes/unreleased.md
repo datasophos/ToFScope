@@ -7,3 +7,4 @@
 - Added a Grid Viewer for comparing top and side projections across your analysis signals. *Depth mode* displays consecutive depth frame windows in rows so you can compare how a signal evolves through the depth of the acquisition. Grids can be exported as PNG, PDF, or PowerPoint formats with customizable axes marks, scale bars, and colorbars 
 - Added new colormap options and the ability to reverse colormaps in the Explore view and Grid Viewer.
 - Improved display options in the Explore view to make it easier to swap between SIMS/SE images and XZ/YZ projections. Cleaned up the appearance of various menus.
+- Grid Viewer display settings now reuse loaded projections. PDF and PowerPoint exports limit the resolution of very large plots to keep canvas memory bounded.
