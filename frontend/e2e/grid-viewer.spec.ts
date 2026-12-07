@@ -5,7 +5,6 @@ import { expect, test } from "@playwright/test";
 test("depth grid and all three exports preserve the Explore extent", async ({
   page,
 }) => {
-  test.slow(); // This workflow produces and inspects six downloads.
   await page.setExtraHTTPHeaders({ "x-tofscope-user": `grid-${Date.now()}` });
   await page.goto("/");
   await page
@@ -258,14 +257,20 @@ test("depth grid and all three exports preserve the Explore extent", async ({
     ["Side (XZ)", "Side projection (XZ)"],
     ["Side (YZ)", "Side projection (YZ)"],
   ]) {
-    await page.getByRole("button", { name: button, exact: true }).click();
+    const mode = page.getByRole("button", { name: button, exact: true });
+    await mode.click();
+    await expect(mode).toHaveAttribute("aria-pressed", "true");
     await expect(exportTrigger).toBeEnabled();
     await exportTrigger.click();
-    const download = page.waitForEvent("download");
-    await exportPicker
-      .getByRole("button", { name: "PPTX", exact: true })
-      .click();
-    const file = await download;
+    const pptxButton = exportPicker.getByRole("button", {
+      name: "PPTX",
+      exact: true,
+    });
+    await expect(pptxButton).toBeVisible();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      pptxButton.click(),
+    ]);
     const pptx = await JSZip.loadAsync(await readFile(await file.path()));
     const slide = await pptx.file("ppt/slides/slide1.xml")!.async("string");
     expect(slide).toContain(`<a:t>${title}</a:t>`);
