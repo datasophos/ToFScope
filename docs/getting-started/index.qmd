@@ -16,7 +16,7 @@ the first steps. The installation guide also covers updates, uninstalling, and t
 - [Depth calibration](../using-tofscope/11-depth-calibration.qmd): connecting acquisition frames with known physical depths.
 - [Peak identification](../using-tofscope/12-identification.qmd): searching isotope candidates and measuring selected signals.
 - [3D visualization](../using-tofscope/13-3d-visualization.qmd): comparing spatial signals as overlays or tiles.
-- [Grid Viewer](../using-tofscope/16-grid-viewer.qmd) for comparing and exporting top, side, and depth projections.
+- [Grid Viewer](../using-tofscope/16-grid-viewer.qmd): comparing and exporting top, side, and depth projections in a grid/tableau view.
 - [Saving and exports](../using-tofscope/14-saving-and-exports.qmd): preserving an analysis or sharing CSV and image results.
 - [Preparing raw acquisitions](../using-tofscope/15-raw-preparation.qmd): creating initial ion maps when a file contains raw events.
 
