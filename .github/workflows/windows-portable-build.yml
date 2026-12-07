@@ -26,15 +26,6 @@ jobs:
       - run: uv sync --frozen
       - name: Install packaging tool
         run: uv pip install --python .venv/Scripts/python.exe pyinstaller==6.17.0
-      - name: Compare original pipe-based Git lookup
-        continue-on-error: true
-        env:
-          TOFSCOPE_COMPARE_MODE: pipe
-        run: uv run --no-sync python -m unittest discover -s tests -p test_windows_launcher.py -k test_service_ready_duplicate_start_and_clean_stop -v
-      - name: Compare file-based Git lookup
-        env:
-          TOFSCOPE_COMPARE_MODE: file
-        run: uv run --no-sync python -m unittest discover -s tests -p test_windows_launcher.py -k test_service_ready_duplicate_start_and_clean_stop -v
       - run: uv run --no-sync python -m unittest discover -s tests -p test_windows_launcher.py -v
       - name: Build standalone application folder
         run: >-
