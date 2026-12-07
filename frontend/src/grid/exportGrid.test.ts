@@ -25,3 +25,22 @@ test("rejects an oversized PNG before allocating a canvas", async () => {
     "This grid is too large for a single PNG. Use PDF or PowerPoint.",
   );
 });
+
+test("labels the visible columns and frame rows once per depth page", async () => {
+  const { labelDepthGrid } = await import("./exportGrid");
+  const cells = [
+    { signal: "Al 27", window: "1000–1199" },
+    { signal: "Ti 48", window: "1000–1199" },
+    { signal: "Al 27", window: "1200–1300" },
+    { signal: "Ti 48", window: "1200–1300" },
+  ] as GridCell[];
+  const labels: string[] = [];
+  labelDepthGrid(cells, 2, (value) => labels.push(value));
+  expect(labels).toEqual([
+    "Frames",
+    "Al 27",
+    "Ti 48",
+    "1000–1199",
+    "1200–1300",
+  ]);
+});

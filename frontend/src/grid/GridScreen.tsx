@@ -273,8 +273,8 @@ export function GridScreen({
     depth && fixed && ready
       ? (maxima.get(panel.signal_id ?? "") ?? 0)
       : panel.intensity_range[1];
-  const windowLabel = ({ start, end, count }: (typeof windows)[number]) =>
-    `Frames ${start}–${end} (${count})`;
+  const windowLabel = ({ start, end }: (typeof windows)[number]) =>
+    `${start}–${end}`;
 
   async function exportFile(format: "png" | "pdf" | "pptx") {
     setFailure("");
@@ -292,16 +292,36 @@ export function GridScreen({
             : undefined,
         };
       });
+      const [x0, x1, y0, y1] = analysis.roi;
+      const firstWindow = windows[0];
+      const lastWindow = windows.at(-1);
+      const windowNote =
+        firstWindow && lastWindow && lastWindow.count < firstWindow.count
+          ? `${firstWindow.count} frames per row except the final row (${lastWindow.count}).`
+          : "";
       const { exportGrid } = await import("./exportGrid");
       await exportGrid(
         format,
         cells,
         depth ? signals.length : Math.min(signals.length, 4),
         palette,
-        `${mode.toUpperCase()} · Frames ${start}–${end} · ROI ${analysis.roi.join(", ")} · ${depth && fixed ? "Per-signal scale" : "Per-tile scale"}`,
+        {
+          depth: "Depth series",
+          xy: "Top projection (XY)",
+          xz: "Side projection (XZ)",
+          yz: "Side projection (YZ)",
+        }[mode],
         setExporting,
         features,
         reversed,
+        [
+          depth ? "" : `Frames ${start}–${end}`,
+          `ROI (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
+          depth && fixed
+            ? "Images of the same signal share a color scale."
+            : "Each image has its own color scale.",
+          depth ? windowNote : "",
+        ].filter(Boolean),
       );
     } catch (error) {
       setFailure(String(error));

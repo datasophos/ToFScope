@@ -10,3 +10,5 @@
 - The Grid Viewer toolbar now uses a compact layout with the depth range and window width grouped together.
 - The Grid Viewer Depth view now uses a compact Frames column with single-line ranges and centered signal titles. The Frames column stays visible as you scroll horizontally.
 - You can drag the highlighted part of the Grid Viewer depth range slider to move the selected range without resizing it.
+- Depth grid exports now label each signal column and frame row once per page. A footer records the region of interest, color scaling, and any shorter final frame window.
+- Top and side projection grid exports now use a short title and show the frame range, region of interest, and color scaling in a footer.

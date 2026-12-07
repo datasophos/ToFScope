@@ -213,8 +213,8 @@ test("depth grid and all three exports preserve the Explore extent", async ({
     );
     if (format === "PNG") {
       const png = await readFile(await file.path());
-      expect(png.readUInt32BE(16)).toBe(1000);
-      expect(png.readUInt32BE(20)).toBe(1996);
+      expect(png.readUInt32BE(16)).toBe(1267);
+      expect(png.readUInt32BE(20)).toBe(2205);
       const density = png.indexOf("pHYs");
       expect(density).toBeGreaterThan(0);
       expect(png.readUInt32BE(density + 4)).toBe(11811);
@@ -225,6 +225,12 @@ test("depth grid and all three exports preserve the Explore extent", async ({
       expect(pdf).toMatch(/\/Subtype \/Image\s+\/Width 900\s+\/Height 721\b/);
     } else {
       const pptx = await JSZip.loadAsync(await readFile(await file.path()));
+      const slide = await pptx.file("ppt/slides/slide1.xml")!.async("string");
+      expect(slide).toContain("<a:t>Depth series</a:t>");
+      expect(slide.match(/<a:t>Frames<\/a:t>/g)).toHaveLength(1);
+      expect(slide).toContain("<a:t>0–1</a:t>");
+      expect(slide).toContain("<a:t>2–2</a:t>");
+      expect(slide).toContain("except the final row (1).");
       const images = pptx.file(/^ppt\/media\/.*\.png$/);
       expect(images).toHaveLength(2);
       for (const image of images) {
@@ -234,7 +240,26 @@ test("depth grid and all three exports preserve the Explore extent", async ({
       }
     }
   }
-  await page.getByRole("button", { name: "Side (YZ)", exact: true }).click();
+  for (const [button, title] of [
+    ["Top (XY)", "Top projection (XY)"],
+    ["Side (XZ)", "Side projection (XZ)"],
+    ["Side (YZ)", "Side projection (YZ)"],
+  ]) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await expect(exportTrigger).toBeEnabled();
+    await exportTrigger.click();
+    const download = page.waitForEvent("download");
+    await exportPicker
+      .getByRole("button", { name: "PPTX", exact: true })
+      .click();
+    const file = await download;
+    const pptx = await JSZip.loadAsync(await readFile(await file.path()));
+    const slide = await pptx.file("ppt/slides/slide1.xml")!.async("string");
+    expect(slide).toContain(`<a:t>${title}</a:t>`);
+    expect(slide).toContain("<a:t>Frames 0–2</a:t>");
+    expect(slide).toContain("ROI (pixels)");
+    expect(slide).toContain("Each image has its own color scale.");
+  }
   await expect.poll(displayedAspect).toBeCloseTo(4 / 3, 2);
   await expect(exportTrigger).toBeEnabled();
   await page.getByRole("button", { name: /^Signals \(\d+\)$/ }).click();

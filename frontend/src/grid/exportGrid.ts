@@ -11,6 +11,7 @@ import {
 const tileWidth = 240;
 const tileHeight = 212;
 const titleHeight = 55;
+const frameGutter = 64;
 const exportDpi = 300;
 const pixelsPerPoint = exportDpi / 72;
 
@@ -106,6 +107,26 @@ function shortLabel(value: string, max = 30) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
+export function labelDepthGrid(
+  cells: GridCell[],
+  columns: number,
+  label: (text: string, x: number, y: number, width: number) => void,
+) {
+  label("Frames", 0, 35, frameGutter);
+  cells.slice(0, columns).forEach((cell, column) => {
+    label(
+      shortLabel(cell.signal),
+      frameGutter + column * tileWidth,
+      35,
+      plotWidth,
+    );
+  });
+  for (let index = 0; index < cells.length; index += columns) {
+    const y = titleHeight + (index / columns) * tileHeight;
+    label(cells[index].window ?? "", 0, y + plotHeight / 2, frameGutter - 4);
+  }
+}
+
 function download(blob: Blob, format: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -126,10 +147,16 @@ export async function exportGrid(
   progress: (label: string) => void,
   features: PlotFeatures = defaultPlotFeatures,
   reversed = false,
+  footer: string[] = [],
 ) {
+  const depth = cells[0]?.window !== undefined;
+  const gutter = depth ? frameGutter : 0;
+  const plotOffset = depth ? 0 : 18;
   if (format === "png") {
-    const width = columns * tileWidth;
-    const height = Math.ceil(cells.length / columns) * tileHeight + titleHeight;
+    const width = columns * tileWidth + gutter;
+    const gridBottom =
+      Math.ceil(cells.length / columns) * tileHeight + titleHeight;
+    const height = gridBottom + (footer.length ? 12 * footer.length + 14 : 0);
     const pixelWidth = Math.ceil((width * exportDpi) / 72);
     const pixelHeight = Math.ceil((height * exportDpi) / 72);
     if (
@@ -156,16 +183,33 @@ export async function exportGrid(
     context.fillStyle = "black";
     context.font = "14px sans-serif";
     context.fillText(title, 12, 28, width - 24);
+    context.font = "11px sans-serif";
+    if (depth) {
+      labelDepthGrid(cells, columns, (value, x, y, maxWidth) =>
+        context.fillText(value, x + 12, y + 11, maxWidth),
+      );
+    }
+    footer.forEach((line, index) =>
+      context.fillText(line, 12, gridBottom + 8 + index * 12, width - 24),
+    );
     context.imageSmoothingEnabled = false;
     for (const [index, cell] of cells.entries()) {
-      const x = (index % columns) * tileWidth + 12;
+      const x = (index % columns) * tileWidth + 12 + gutter;
       const y = Math.floor(index / columns) * tileHeight + titleHeight;
-      const { signal, window = "" } = cell;
-      context.fillText(shortLabel(signal), x, y + 14, tileWidth - 24);
-      context.fillText(window, x, y + 30);
+      if (!depth)
+        context.fillText(shortLabel(cell.signal), x, y + 11, plotWidth);
       const raster = cellRaster(cell, palette, reversed);
       if (raster)
-        drawTile(context, raster, cell, palette, features, reversed, x, y + 35);
+        drawTile(
+          context,
+          raster,
+          cell,
+          palette,
+          features,
+          reversed,
+          x,
+          y + plotOffset,
+        );
       else context.fillText("No signal data", x, y + 100);
       if (index % 8 === 0) {
         progress(`Exporting tile ${index + 1} of ${cells.length}`);
@@ -182,18 +226,19 @@ export async function exportGrid(
   }
 
   const pages = paginateGrid(cells, columns);
+  const pageWidth = 1000 + gutter;
   const pdf =
     format === "pdf"
       ? new (await import("jspdf")).jsPDF({
           unit: "pt",
-          format: [1000, 710],
+          format: [pageWidth, 710],
           orientation: "landscape",
           compress: true,
         })
       : undefined;
   const ppt =
     format === "pptx" ? new (await import("pptxgenjs")).default() : undefined;
-  ppt?.defineLayout({ name: "GRID", width: 1000 / 72, height: 710 / 72 });
+  ppt?.defineLayout({ name: "GRID", width: pageWidth / 72, height: 710 / 72 });
   if (ppt) ppt.layout = "GRID";
 
   // The built-in PDF font cannot encode isotope and charge glyphs.
@@ -238,21 +283,33 @@ export async function exportGrid(
         margin: 0,
       });
     }
-    label(title, 20, 15, 960, 16);
+    label(title, 20, 12, pageWidth - 40, 16);
+    if (depth) {
+      labelDepthGrid(page.cells, page.columns, (value, x, y, width) =>
+        label(value, x + 20, y, width),
+      );
+    }
+    const footerY =
+      titleHeight +
+      (Math.ceil(page.cells.length / page.columns) - 1) * tileHeight +
+      plotOffset +
+      plotHeight +
+      (depth ? 10 : 3);
+    footer.forEach((line, index) =>
+      label(line, 20, footerY + index * 11, pageWidth - 40, 10),
+    );
     for (const [position, cell] of page.cells.entries()) {
-      const x = (position % page.columns) * tileWidth + 20;
+      const x = (position % page.columns) * tileWidth + 20 + gutter;
       const y = Math.floor(position / page.columns) * tileHeight + titleHeight;
-      const { signal, window = "" } = cell;
-      label(shortLabel(signal), x, y, 216);
-      label(window, x, y + 15, 216);
+      if (!depth) label(shortLabel(cell.signal), x, y, plotWidth);
       const raster = image(cell, palette, features, reversed);
       if (raster) {
         const data = raster.toDataURL();
-        pdf?.addImage(data, "PNG", x, y + 31, plotWidth, plotHeight);
+        pdf?.addImage(data, "PNG", x, y + plotOffset, plotWidth, plotHeight);
         slide?.addImage({
           data,
           x: x / 72,
-          y: (y + 31) / 72,
+          y: (y + plotOffset) / 72,
           w: plotWidth / 72,
           h: plotHeight / 72,
         });
