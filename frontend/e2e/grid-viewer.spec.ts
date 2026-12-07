@@ -58,6 +58,7 @@ test("depth grid and all three exports preserve the Explore extent", async ({
   const guides = page.locator(".grid-projection-guides").first();
   const hasGuides = () =>
     guides.evaluate((node: HTMLCanvasElement) => {
+      if (!node.width || !node.height) return null;
       const { data } = node
         .getContext("2d")!
         .getImageData(0, 0, node.width, node.height);

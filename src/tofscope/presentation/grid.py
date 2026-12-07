@@ -66,6 +66,8 @@ def projections(services, owner, aid, body):
         for signal_id, group in groupby(ordered, key=lambda item: item[1].signal_id):
             signal = get_signal(snapshot, signal_id)
             recipe = signal.recipe
+            if recipe is None:
+                raise ValueError("Signal has no calculated data yet.")
             with services.cache.load(
                 owner,
                 aid,

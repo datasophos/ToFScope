@@ -204,7 +204,8 @@ export function GridScreen({
   const frameCount = end - start + 1;
   const width = grid?.window_width ?? Math.max(1, Math.ceil(frameCount / 5));
   const windows = partitionFrames(start, end, depth ? width : frameCount);
-  const signals = analysis.signals.filter((signal) => !hidden.has(signal.id));
+  const readySignals = analysis.signals.filter((signal) => signal.recipe);
+  const signals = readySignals.filter((signal) => !hidden.has(signal.id));
   const [x0, x1, y0, y1] = analysis.roi;
   const roiWidth = x1 - x0 + 1;
   const roiHeight = y1 - y0 + 1;
@@ -534,7 +535,7 @@ export function GridScreen({
             onClose={() => setSignalsOpen(false)}
           >
             <div className="signal-rows grid-signal-rows">
-              {analysis.signals.map(({ id, name }) => (
+              {readySignals.map(({ id, name }) => (
                 <label key={id} className="popover-check-row">
                   <span className="signal-choice">
                     <input

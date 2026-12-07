@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
@@ -52,6 +53,18 @@ class GridApiTests(unittest.TestCase):
             response = client.post(endpoint, headers=headers, json=payload)
             self.assertEqual(response.status_code, 200, response.text)
             self.assertEqual(response.json()["tiles"][0]["frame_range"], [0, 0])
+            entry = client.app.state.services.analyses.entry("grid", analysis["id"])
+            with entry.lock:
+                snapshot = entry.snapshot
+                pending = replace(snapshot.signals[0], id="pending", recipe=None)
+                entry.snapshot = replace(snapshot, signals=(*snapshot.signals, pending))
+            response = client.post(
+                endpoint,
+                headers=headers,
+                json={**payload, "tiles": [{**tile, "signal_id": pending.id}]},
+            )
+            self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(response.json()["code"], "invalid_input")
             self.assertEqual(
                 client.post(
                     endpoint, headers=headers, json={**payload, "revision": 99}
