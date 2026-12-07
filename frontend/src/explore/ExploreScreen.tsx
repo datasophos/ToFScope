@@ -1,3 +1,4 @@
+import { GridScreen } from "../grid/GridScreen";
 import { VolumeScreen } from "../volumes/VolumeScreen";
 import { IdentifyDialog } from "../identification/IdentifyDialog";
 import { IsotopeMeasurements } from "../identification/IsotopeMeasurements";
@@ -65,6 +66,16 @@ export function ExploreScreen({
     pendingCommands,
     panelStates,
   } = useAnalysis(initial, imageCache);
+  const selectedScreen = a.spatial.screen;
+  const grid = selectedScreen === "grid";
+  const screens = ["explore", "volume", "grid"] as const;
+  function selectScreen(screen: (typeof screens)[number]) {
+    if (selectedScreen !== screen)
+      void send((current) => ({
+        type: "set_spatial",
+        spatial: { ...current.spatial, screen },
+      })).catch(() => {});
+  }
   const editor = useSignalEditor(a, refresh);
   const spectrum = useSubvolumeSpectrum(a);
   const spectrumCurrent =
@@ -249,17 +260,17 @@ export function ExploreScreen({
           role="tablist"
           aria-label="Analysis view"
           onKeyDown={(event) => {
-            const names = ["explore", "volume"] as const;
-            const index = names.indexOf(a.spatial.screen);
+            const names = screens;
+            const index = names.indexOf(selectedScreen);
             const next =
               event.key === "ArrowRight"
-                ? (index + 1) % 2
+                ? (index + 1) % names.length
                 : event.key === "ArrowLeft"
-                  ? (index + 1) % 2
+                  ? (index + names.length - 1) % names.length
                   : event.key === "Home"
                     ? 0
                     : event.key === "End"
-                      ? 1
+                      ? names.length - 1
                       : undefined;
             if (next === undefined) return;
             event.preventDefault();
@@ -267,25 +278,24 @@ export function ExploreScreen({
               .querySelectorAll<HTMLButtonElement>('[role="tab"]')
               .item(next)
               .focus();
-            act({
-              type: "set_spatial",
-              spatial: { ...a.spatial, screen: names[next] },
-            });
+            selectScreen(names[next]);
           }}
         >
-          {(["explore", "volume"] as const).map((screen) => (
+          {screens.map((screen) => (
             <button
               key={screen}
               role="tab"
               id={`${a.id}-${screen}-tab`}
-              aria-selected={a.spatial.screen === screen}
-              aria-controls={`${a.id}-view-panel`}
-              tabIndex={a.spatial.screen === screen ? 0 : -1}
-              onClick={() =>
-                act({ type: "set_spatial", spatial: { ...a.spatial, screen } })
-              }
+              aria-selected={selectedScreen === screen}
+              aria-controls={`${a.id}-${screen === "grid" ? "grid" : "view"}-panel`}
+              tabIndex={selectedScreen === screen ? 0 : -1}
+              onClick={() => selectScreen(screen)}
             >
-              {screen === "explore" ? "Explore" : "3D volume"}
+              {screen === "explore"
+                ? "Explore"
+                : screen === "volume"
+                  ? "3D volume"
+                  : "Grid Viewer"}
             </button>
           ))}
         </div>
@@ -323,7 +333,22 @@ export function ExploreScreen({
           <button onClick={editor.dismissError}>Dismiss</button>
         </div>
       )}
+      {grid && (
+        <div
+          role="tabpanel"
+          id={`${a.id}-grid-panel`}
+          aria-labelledby={`${a.id}-grid-tab`}
+        >
+          <GridScreen
+            key={a.dataset.generation}
+            analysis={a}
+            active={active && grid}
+            send={send}
+          />
+        </div>
+      )}
       <div
+        hidden={grid}
         className="signal-workspace"
         role="tabpanel"
         id={`${a.id}-view-panel`}

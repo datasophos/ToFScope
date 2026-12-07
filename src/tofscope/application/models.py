@@ -6,7 +6,7 @@ from tofscope.application.identification_models import (
     AtomicAssignment,
     MeasurementResult,
 )
-from tofscope.application.spatial import SpatialView
+from tofscope.application.spatial import DisplayColormap, SpatialView
 from tofscope.science.depth_calibration import DepthAnchor
 from tofscope.science.signals import SignalRecipe
 from tofscope.storage.acquisitions import DatasetRef
@@ -18,8 +18,9 @@ class DisplaySettings:
     relative: bool = True
     image: str = "sims"
     spectrum_log: bool = True
-    colormap: Literal["ion", "gray", "viridis", "magma", "cividis"] = "viridis"
+    colormap: DisplayColormap = "viridis"
     front_orientation: Literal["xz", "yz"] = "xz"
+    colormap_reversed: bool = False
 
 
     def __post_init__(self):

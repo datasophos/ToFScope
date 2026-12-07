@@ -142,6 +142,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/analyses/{aid}/grid/projections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Grid Projections */
+    post: operations["grid_projections_api_v1_analyses__aid__grid_projections_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/analyses/{aid}/isotopes.csv": {
     parameters: {
       query?: never;
@@ -623,6 +640,16 @@ export interface components {
        *       },
        *       "depth_exaggeration": 1,
        *       "frame_stretch": 1.2,
+       *       "grid": {
+       *         "colormap_reversed": false,
+       *         "fixed_scale": true,
+       *         "hidden_signal_ids": [],
+       *         "mode": "xy",
+       *         "show_axes": true,
+       *         "show_colorbar": true,
+       *         "show_scale_bar": false,
+       *         "tile_size": "fit"
+       *       },
        *       "layers": [],
        *       "linked": true,
        *       "mode": "overlay",
@@ -858,9 +885,25 @@ export interface components {
       /**
        * Colormap
        * @default viridis
-       * @enum {string}
        */
-      colormap: "ion" | "gray" | "viridis" | "magma" | "cividis";
+      colormap:
+        | (
+            | "gray"
+            | "viridis"
+            | "magma"
+            | "cividis"
+            | "inferno"
+            | "plasma"
+            | "oslo"
+            | "batlow"
+            | "lajolla"
+          )
+        | "ion";
+      /**
+       * Colormap Reversed
+       * @default false
+       */
+      colormap_reversed: boolean;
       /**
        * Front Orientation
        * @default xz
@@ -914,6 +957,95 @@ export interface components {
       save_destination: string;
       /** Saved Copies */
       saved_copies: string;
+    };
+    /** GridProjectionInput */
+    GridProjectionInput: {
+      /** Revision */
+      revision: number;
+      /** Tiles */
+      tiles: components["schemas"]["GridTileInput"][];
+    };
+    /** GridProjections */
+    GridProjections: {
+      /** Tiles */
+      tiles: components["schemas"]["Panel"][];
+    };
+    /** GridTileInput */
+    GridTileInput: {
+      /** End */
+      end: number;
+      /**
+       * Orientation
+       * @enum {string}
+       */
+      orientation: "xy" | "xz" | "yz";
+      /** Signal Id */
+      signal_id: string;
+      /** Start */
+      start: number;
+    };
+    /** GridView */
+    GridView: {
+      /** Colormap */
+      colormap?:
+        | (
+            | "gray"
+            | "viridis"
+            | "magma"
+            | "cividis"
+            | "inferno"
+            | "plasma"
+            | "oslo"
+            | "batlow"
+            | "lajolla"
+          )
+        | null;
+      /**
+       * Colormap Reversed
+       * @default false
+       */
+      colormap_reversed: boolean;
+      /**
+       * Fixed Scale
+       * @default true
+       */
+      fixed_scale: boolean;
+      /** Frames */
+      frames?: [number, number] | null;
+      /**
+       * Hidden Signal Ids
+       * @default []
+       */
+      hidden_signal_ids: string[];
+      /**
+       * Mode
+       * @default xy
+       * @enum {string}
+       */
+      mode: "xy" | "xz" | "yz" | "depth";
+      /**
+       * Show Axes
+       * @default true
+       */
+      show_axes: boolean;
+      /**
+       * Show Colorbar
+       * @default true
+       */
+      show_colorbar: boolean;
+      /**
+       * Show Scale Bar
+       * @default false
+       */
+      show_scale_bar: boolean;
+      /**
+       * Tile Size
+       * @default fit
+       * @enum {string}
+       */
+      tile_size: "fit" | "small" | "medium" | "large";
+      /** Window Width */
+      window_width?: number | null;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1158,9 +1290,25 @@ export interface components {
       /**
        * Palette
        * @default viridis
-       * @enum {string}
        */
-      palette: "ion" | "gray" | "viridis" | "magma" | "cividis";
+      palette:
+        | (
+            | "gray"
+            | "viridis"
+            | "magma"
+            | "cividis"
+            | "inferno"
+            | "plasma"
+            | "oslo"
+            | "batlow"
+            | "lajolla"
+          )
+        | "ion";
+      /**
+       * Palette Reversed
+       * @default false
+       */
+      palette_reversed: boolean;
       /**
        * Relative
        * @default false
@@ -1382,7 +1530,22 @@ export interface components {
     /** SetDisplay */
     SetDisplay: {
       /** Colormap */
-      colormap?: ("ion" | "gray" | "viridis" | "magma" | "cividis") | null;
+      colormap?:
+        | (
+            | "gray"
+            | "viridis"
+            | "magma"
+            | "cividis"
+            | "inferno"
+            | "plasma"
+            | "oslo"
+            | "batlow"
+            | "lajolla"
+          )
+        | "ion"
+        | null;
+      /** Colormap Reversed */
+      colormap_reversed?: boolean | null;
       /** Front Orientation */
       front_orientation?: ("xz" | "yz") | null;
       /**
@@ -1610,6 +1773,19 @@ export interface components {
        */
       frame_stretch: number;
       /**
+       * @default {
+       *       "colormap_reversed": false,
+       *       "fixed_scale": true,
+       *       "hidden_signal_ids": [],
+       *       "mode": "xy",
+       *       "show_axes": true,
+       *       "show_colorbar": true,
+       *       "show_scale_bar": false,
+       *       "tile_size": "fit"
+       *     }
+       */
+      grid: components["schemas"]["GridView"];
+      /**
        * Layers
        * @default []
        */
@@ -1647,7 +1823,7 @@ export interface components {
        * @default explore
        * @enum {string}
        */
-      screen: "explore" | "volume";
+      screen: "explore" | "volume" | "grid";
       /** Solo */
       solo?: string | null;
       /**
@@ -2063,6 +2239,41 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  grid_projections_api_v1_analyses__aid__grid_projections_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        aid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GridProjectionInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GridProjections"];
         };
       };
       /** @description Validation Error */

@@ -92,3 +92,15 @@ class CandidateInput(StrictModel):
 
 class MeasureIsotopes(RevisionEnvelope):
     signal_ids: tuple[str, ...] = Field(min_length=1, max_length=128)
+
+
+class GridTileInput(StrictModel):
+    signal_id: str = Field(min_length=1, max_length=128)
+    orientation: Literal["xy", "xz", "yz"]
+    start: StrictInt = Field(ge=0)
+    end: StrictInt = Field(ge=0)
+
+
+class GridProjectionInput(StrictModel):
+    revision: StrictInt = Field(ge=0)
+    tiles: list[GridTileInput] = Field(min_length=1, max_length=16)

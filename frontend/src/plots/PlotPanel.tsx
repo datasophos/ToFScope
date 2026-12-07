@@ -21,10 +21,15 @@ import { HelpHeading } from "../components/HelpButton";
 import { CurveMarker } from "../components/CurveMarker";
 import { curveStyle, imageWithLegend, type LegendEntry } from "./curveStyle";
 const imageInsets = plotInsets("image");
+const exportIconPaths = {
+  download: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4",
+  document: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
+  slides: "M3 4h18v13H3zM8 21h8m-4-4v4M7 8h10M7 12h6",
+} as const;
 export function PlotToolbarIcon({
   action,
 }: {
-  action: "reset" | "save" | "pan" | "fit-y";
+  action: "reset" | "save" | "pan" | "fit-y" | keyof typeof exportIconPaths;
 }) {
   return (
     <svg
@@ -50,11 +55,13 @@ export function PlotToolbarIcon({
           </g>
           <path d="M6.5 9a3.6 3.6 0 1 1 .8 3.5M6.5 6v3h3" />
         </>
-      ) : (
+      ) : action === "save" ? (
         <>
           <rect x="3" y="3" width="18" height="18" rx="2" />
           <path d="m3 17 6-6 4 4 3-3 5 5" />
         </>
+      ) : (
+        <path d={exportIconPaths[action]} />
       )}
     </svg>
   );
@@ -245,6 +252,7 @@ export function PlotPanel({
         yRange,
         range: panel.intensity_range,
         palette: panel.palette,
+        paletteReversed: panel.palette_reversed,
         log: panel.log,
         yScale: isSpectrum ? yScale : undefined,
         relative: panel.relative,
@@ -284,6 +292,7 @@ export function PlotPanel({
   }, [
     panel?.content_version,
     panel?.palette,
+    panel?.palette_reversed,
     rangeLow,
     rangeHigh,
     zoom,

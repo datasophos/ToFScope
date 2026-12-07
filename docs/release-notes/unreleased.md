@@ -4,3 +4,5 @@
 - Added `image_cache_bytes` to the ToFScope configuration so you can adjust the cache size in `tofscope.toml`.
 - Dragging to zoom into a mass spectrum now auto-scales the intensity axis to the selected mass range. Ctrl/Cmd-scroll still keeps the current intensity scale. Use the **Fit Y to visible** button to rescale the intensity axis after scrolling.
 - Added **Fit Y to visible** button to the mass spectrum and depth profile views so you can fit the intensity axis around the lowest and highest values in the current depth or frame range.
+- Added a Grid Viewer for comparing top and side projections across your analysis signals. Depth mode places consecutive frame windows in rows so you can compare a signal through depth. You can export the grid as PNG, PDF, or PowerPoint. You can choose which axes, scale bars, and colorbars to show on screen and in exports. Saved analyses restore your Grid Viewer settings when reopened.
+- Added Inferno, Plasma, Oslo, Batlow, and Lajolla and a reverse-colormap option in the Explore view and Grid Viewer.

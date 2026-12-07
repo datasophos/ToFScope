@@ -39,6 +39,7 @@ export type ChartData = {
   xRange: [number, number];
   yRange: [number, number];
   palette?: Panel["palette"];
+  paletteReversed?: boolean;
   log?: boolean;
   yScale?: "log" | "linear";
   relative?: boolean;
@@ -64,6 +65,7 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
         rasterData?.values !== d.values ||
         rasterData?.log !== d.log ||
         rasterData?.palette !== d.palette ||
+        rasterData?.paletteReversed !== d.paletteReversed ||
         rasterData?.yReverse !== d.yReverse ||
         rasterData?.range?.[0] !== d.range?.[0] ||
         rasterData?.range?.[1] !== d.range?.[1])

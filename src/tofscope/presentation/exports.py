@@ -57,6 +57,7 @@ class ExportService:
                         "spectrum_log": s.display.spectrum_log,
                         "front_orientation": s.display.front_orientation,
                         "colormap": s.display.colormap,
+                        "colormap_reversed": s.display.colormap_reversed,
                     },
                     "recipe_import_available": False,
                 }

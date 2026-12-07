@@ -20,6 +20,7 @@ from tofscope.api.schemas import (
     CandidateInput,
     CreateSaveFolder,
     FolderLocations,
+    GridProjectionInput,
     MeasureIsotopes,
     OpenAcquisition,
     PrepareAcquisition,
@@ -45,6 +46,7 @@ from tofscope.application.signals import image_signal
 from tofscope.presentation.data import ExploreData
 from tofscope.presentation.explore import ExplorePresenter
 from tofscope.presentation.exports import ExportService
+from tofscope.presentation.grid import GridProjections, projections
 from tofscope.storage.acquisitions import (
     AcquisitionRepository,
     DatasetBusy,
@@ -360,6 +362,11 @@ def create_app(settings, services=None, bootstrap_secret=None):
         except BaseException:
             reservation.release()
             raise
+
+    @app.post("/api/v1/analyses/{aid}/grid/projections", response_model=GridProjections)
+    def grid_projections(aid: str, body: GridProjectionInput, o=Depends(owner), s=Depends(svc)):
+        return managed_json(o, aid, s, lambda: projections(s, o, aid, body))
+
 
     @app.post('/api/v1/analyses/{aid}/candidates', response_model=CandidateResult)
     def candidates(aid: str, body: CandidateInput, o=Depends(owner), s=Depends(svc)):

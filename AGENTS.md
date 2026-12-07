@@ -21,6 +21,10 @@ Use four spaces for Python and two spaces for TypeScript/TSX. Keep Python module
 
 In documentation prose, refer to the interface as “the Explore view” or use another descriptive noun such as “the Explore workspace.” Use “Explore” by itself when quoting the tab label.
 
+## Scientific Image Geometry
+
+Preserve the physical aspect ratio of scientific images and spatial projections throughout the app and in exports. Use calibrated coordinate extents when both axes have comparable units. Fit images with comparable axes into the available space without stretching them. For incomparable units, such as distance and frame number, label both axes and use independent display scales. Do not infer a physical aspect ratio from the number of samples.
+
 ## Testing
 
 Run the focused test closest to a change, then the relevant broader suite. Scientific changes should preserve original-resolution calculations and include numerical assertions. UI behavior changes should include frontend or browser coverage when practical. The README lists full source, distribution, and container checks.

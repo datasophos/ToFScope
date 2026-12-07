@@ -1,13 +1,22 @@
 {
   "assets": {
-    "assets/VtkScene-B0kSY_02.js": "6e4c3691dc9338eb1795a3d4cef0629a0de4e53e05c145db4f14bd2b590bada3",
+    "assets/VtkScene-p7RN5ho5.js": "c7725ea3700771a4d2b2e22d7c86ae3c5df541a9621046873df8bb9fc15fff24",
+    "assets/__vite-browser-external-D7Ct-6yo.js": "18c7eb5102634686ac6062381a09b4ddb18933678e599ba74a2e33d690f97134",
+    "assets/_commonjsHelpers-CE1G-McA.js": "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455",
     "assets/datasophos-wordmark.png": "d727f11ef2aa8fe9b0d7780d28e33e0785956ca7f38a23c90c594d56253fad04",
+    "assets/exportGrid-Dg-S6gNP.js": "4d8608d73a92d17155dd8808837eb5d45faa8d96fe0a29687dde25a3136e6116",
     "assets/favicon.svg": "dcdec3e4480df28e57a9d9fa123347d551765651ab764bb53ec7f13f74f1e3f2",
-    "assets/index-COZGKf-g.css": "f51be9e9435a6094700b5b8ae0dbb4bdaafa03338856c4a009034e0a3e5cc732",
-    "assets/index-DhY4SSrg.js": "272a9654f21a9706198a5c6fc877c8282dcda70cc7fa8bcc7b43911eee9a1c22",
-    "index.html": "97cdb70ddd2c873b8626bf2664db93a9c2e3022594b36e985458a6bc4ae902eb",
-    "licenses/matplotlib.txt": "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc"
+    "assets/html2canvas.esm-DXEQVQnt.js": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2",
+    "assets/index-CsCq8P0Z.js": "6e7aa732d0155938c956c80840ca5b59ae046fde31dfec967de660eb4a8e9ce3",
+    "assets/index-_34gLMkL.css": "0e39c2ca9966bcd7750a07e5fba9caec91ee965429706dd91a93363574a7ef47",
+    "assets/index.es-bmx-KCEd.js": "431db86d1583fd75663b86f088934459fc9d228effe91c84889b6658fdca4343",
+    "assets/jspdf.es.min-Bva-da_M.js": "b7385b3d45a318ed7d6a6d456dde645aa3b01fe8dafdc7d42d1306154f28f3e6",
+    "assets/pptxgen.es-CsiLecsm.js": "43c2b686c4233ea91a5e1aee7041a3a8bbcd81d5c41b4eccd98704981d0d9ec1",
+    "assets/purify.es-CvZeefXj.js": "4b465c6f9cb8c514e967b64b2b62df51981053c4508a656ce0c4b08e53fc2413",
+    "index.html": "3799e977ef6fad6cfba858b4d1389e65f0220f1e0fd39f1fabef409addc757eb",
+    "licenses/matplotlib.txt": "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc",
+    "licenses/scientific-colour-maps.txt": "f8ccecbeb9687f6b09a2cb13f12521c067ccb111280d1ea632c9500131b83e3b"
   },
-  "source_sha256": "28ea0197fff07f5b0f2115b7a3e26f3c7190f16183f361b9f07566341b678b6f",
+  "source_sha256": "41c1186176ea07be0c4ac3445ddf152f90fc0130e282ccc2d01fee5cf8a5a0bc",
   "version": "0.5.0"
 }

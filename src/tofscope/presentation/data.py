@@ -1,6 +1,8 @@
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
+from tofscope.application.spatial import DisplayColormap
+
 
 @dataclass(frozen=True)
 class Axis:
@@ -30,7 +32,8 @@ class Panel:
     units: str = "intensity"
     aggregation: str = "original"
     intensity_range: tuple[float, float] = (0, 1)
-    palette: Literal["ion", "gray", "viridis", "magma", "cividis"] = "viridis"
+    palette: DisplayColormap = "viridis"
+    palette_reversed: bool = False
     log: bool = False
     relative: bool = False
     signal_id: str | None = None
