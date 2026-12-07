@@ -19,7 +19,7 @@ When a restart is necessary, restart the existing app process using its current 
 
 Use four spaces for Python and two spaces for TypeScript/TSX. Keep Python modules and functions in `snake_case`; React components and component files use `PascalCase`; frontend utilities use `camelCase`. Name tests `test_*.py`, `*.test.ts`, or `*.spec.ts` according to the existing suite. Follow nearby formatting and typing patterns. Treat `src/tofscope/static/` as build output; edit `frontend/` sources and regenerate assets instead of changing bundled files by hand.
 
-In documentation prose, refer to the interface as “the Explore view” or use another descriptive noun such as “the Explore workspace.” Use “Explore” by itself when quoting the tab label.
+In documentation prose, refer to the interface as “the Explore view”, "the Grid Viewer", or "the 3D View" or use another descriptive noun such as “the Explore workspace.” Use “Explore” by itself when quoting the tab label. When referring to a UI element, such as a button, tab, slider, etc. refer to the component with a descriptive noun, for example "Click the 'Signals' button to define..." rather than "Signals defines...". Use a style of prose that empowers users, rather than using imperatives. For example: "You can click X to do Y" rather than "Use X to...".
 
 ## Scientific Image Geometry
 

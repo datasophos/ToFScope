@@ -2,17 +2,19 @@
 title: "Grid Viewer"
 ---
 
-Open the **Grid Viewer** tab to compare spatial distributions across the signals
-in an analysis. All signals appear in analysis order by default. Open [**Signals**](#grid-image-signals)
-and clear or select a checkbox to hide or restore a signal.
+You can use the **Grid Viewer** tab to compare spatial distributions
+across the signals in an analysis. All signals defined in the analysis appear
+by default. To hide or restore a signal, use the
+[**Signals**](#grid-image-signals) button and the checkboxes within.
 
-The grid uses the analysis's XY region of interest (ROI). If you have not set
-an ROI, it uses the full XY field. For instructions on defining signals and
-changing the ROI, see [Signals and views](10-signals-and-views.qmd).
+The grid view uses the analysis's XY region of interest (ROI) as defined on
+the *Expore* tab. If you have not set an ROI, it uses the full XY field.
+For instructions on defining signals and changing the ROI, see
+[Signals and views](10-signals-and-views.qmd).
 
 ## Choose a projection
 
-Use the [projection buttons](#grid-image-modes) to switch views.
+Use the [projection buttons](#grid-image-modes) to switch between the view modes.
 
 ```{=html}
 <figure class="figure">
@@ -31,38 +33,29 @@ Use the [projection buttons](#grid-image-modes) to switch views.
 
 | Mode | What each tile shows |
 |---|---|
-| **Top (XY)** | An XY map summed over the selected frames. |
-| **Side (XZ)** | An X-by-frame image summed along Y within the ROI. |
-| **Side (YZ)** | A Y-by-frame image summed along X within the ROI. |
-| **Depth** | An XY map summed over one frame window. Each column is a signal and each row is a window. |
-
-The projections sum values at the acquisition's original resolution. A signal
-contributes only where its own frame coverage overlaps the selected range.
-**No signal data** means the tile has no available values. A measured zero
-appears at the low end of the color scale.
-
-XY maps preserve their spatial aspect ratio. Side projections label the
-vertical axis with acquisition frame numbers and display it on a scale
-independent of the horizontal spatial axis.
+| **Top (XY)** | A top-down XY map summed over the selected frames. |
+| **Side (XZ)** | An X-by-frame front projection summed along Y within the ROI. |
+| **Side (YZ)** | A Y-by-frame front projection summed along X within the ROI. |
+| **Depth** | A top-down XY map summed over one frame window. Each column is a signal and each row is a consecutive depth window. |
 
 ## Set the frame range and window width
 
-The Grid Viewer starts with the full acquisition range. Its frame range applies
-to every projection mode and is independent of the range in the Explore view.
+The Grid Viewer defaults to showing the full acquisition depth range.
+Its frame range applies to every projection mode and is independent of
+any depth range defined in the *Explore* view. To modify the depth range:
 
 - Drag either [slider handle](#grid-image-range) to change the first or last frame.
-- Drag the highlighted range to move both endpoints together while keeping the same number of frames.
+- Drag the center of the highlighted range to move both endpoints together while keeping the same number of frames.
 - Select the displayed range to enter exact values in **First frame** and **Last frame**. Both endpoints are included and numbering starts at zero.
 
-In **Depth**, set [**Window width**](#grid-image-window-width) to the number of frames to sum per row. The
-default is the selected frame count divided by five and rounded up. Windows are
-consecutive and do not overlap. The first row starts at the first selected
-frame. Signal headings stay visible as you scroll down, and the [**Frames**](#grid-image-frames)
-column stays visible as you scroll sideways.
+In the Grid Viewer's **Depth** mode, setting
+[**Window width**](#grid-image-window-width) allows you customize the number
+of frames to sum per row. The default is the selected frame count divided
+by five and rounded up. Depth windows are consecutive and do not overlap.
 
-For example, frames 0–24 with a width of 10 produce rows for 0–9, 10–19, and
-20–24. The last row sums five frames, so compare summed intensities with the
-shorter interval in mind.
+For example, frames 0–24 with a width of 10 produce rows for frames 0 through 9,
+10 through 19, and 20 through 24. The last row sums five frames, so compare
+summed intensities with the shorter interval in mind.
 
 ```{=html}
 <figure class="figure">
@@ -77,34 +70,35 @@ shorter interval in mind.
 
 ## Adjust display and color scaling
 
-Use the [colormap picker](#grid-image-colormap) in the toolbar to choose a palette. Available palettes
-include Inferno, Plasma, Oslo, Batlow, and Lajolla. Open [**Display options**](#grid-image-display) to
-reverse the colormap, choose **Fit**, **Small**, **Medium**, or **Large** tiles,
-or toggle **Axes and ticks**, **Spatial scale bar**, and **Intensity colorbar**.
-The spatial scale bar uses the horizontal axis calibration when spatial units
-are available.
+Use the [colormap picker](#grid-image-colormap) in the toolbar to
+choose a palette. The [**Display options**](#grid-image-display) button allows
+you to modify display settings for all tiles, including whether to
+reverse the colormap, select the individual tile sizes, or toggle visibility
+of *Axes and tick marks*, *Spatial scale bars*, and *Intensity colorbars*.
+The spatial scale bar uses the horizontal axis calibration when spatial
+units are available.
 
-Top and Side tiles each use their own intensity scale. In Depth, choose a
-**Colorbar scale** under **Display options**.
+*Colorbar scales:* The top-down and side views all use intensity colorbars
+scaled to each image individually. In the Depth mode, you can choose between two color scaling options:
 
 - **Fixed per signal** is the default. Each signal uses one scale across all its windows, so a given color represents the same intensity down that signal's column. Different signals can have different scales.
-- **Individual** scales each tile independently. Use it to see spatial detail in weak windows and read the colorbars when comparing intensities.
+- **Individual** scales each tile independently (like the top-down and side modes). This setting is useful to see spatial detail in areas with low overall intensity.
 
 ## Export or save the grid
 
-Once the projections load, select [**Export…**](#grid-image-export) and choose a format. Exports use
-the selected signals, colormap, color scales, and plot annotations.
+Once the projections load, you can use the [**Export…**](#grid-image-export) button and choose a specifc format to save the view. Exports will use
+the selected signals, colormap, color scales, and plot annotations you have defined in the interface.
 
 | Format | Output |
 |---|---|
-| **PNG** | One image of the complete grid at 300 dpi, subject to browser image size limits. |
+| **PNG** | One image of the complete grid at 300 dpi, subject to possible browser image size limits. |
 | **PDF** | A paginated document with plots embedded at 300 dpi or higher. |
 | **PowerPoint** | A slide deck with plots embedded at 300 dpi or higher. Labels are editable text, and each projection is a separate image you can move or resize. |
 
-Top and Side exports use a projection title and a footer with the frame range,
-ROI in pixels, and color scaling. Depth exports label each signal column and
-frame row once per page or slide. The footer records the ROI, color scaling,
-and any shorter final window.
+Top and Side view exports use a projection title and a footer documenting
+the frame range, the active ROI in pixels, and color scaling.
+Depth mode exports label each signal column and frame row once per page
+or slide. The footer records the ROI, color scaling, and any shorter final window.
 
 Use **Save as…** to keep working with the same grid after reopening the
 analysis. The saved copy restores the selected view and Grid Viewer settings,
