@@ -85,3 +85,8 @@ ToFScope attempts to save in a format that is cross-compatible with the commerci
 this is not guaranteed. Custom signals defined in ToFScope should be readable as named regions in *TOFexplorer*.
 For a signal with disjointed mass intervals, the *TOFexplorer* peak uses enclosing bounds and a midpoint that do not
 accurately describe the gaps; ToFScope retains the exact intervals.
+
+## Grid exports
+
+To export a comparison of several signals as PNG, PDF, or PowerPoint, use
+**Export…** in the **Grid Viewer** tab. See the [Grid Viewer export options](16-grid-viewer.qmd#export-or-save-the-grid).

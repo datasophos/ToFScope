@@ -112,6 +112,27 @@ test("capture documentation views using the synthetic demo", async ({
   );
   await settleCanvas(page.getByTestId("panel-ion").locator("canvas").first());
   await capture(page, "tofscope-explore.png");
+  await page.getByRole("tab", { name: "Grid Viewer", exact: true }).click();
+  const grid = page.getByRole("tabpanel", { name: "Grid Viewer" });
+  const gridRasters = grid.locator(".grid-projection-raster");
+  await expect(gridRasters).toHaveCount(2);
+  await grid.screenshot({
+    path: join(output!, "tofscope-grid-top.png"),
+    animations: "disabled",
+  });
+  await grid.getByRole("button", { name: "Depth", exact: true }).click();
+  await grid.getByRole("button", { name: "Display options", exact: true }).click();
+  const gridDisplay = page.getByRole("dialog", { name: "Grid display" });
+  await gridDisplay.getByRole("button", { name: "Medium", exact: true }).click();
+  await gridDisplay.getByRole("button", { name: "Close Grid display", exact: true }).click();
+  await expect(gridRasters.nth(3)).toBeVisible();
+  await expect(grid.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await grid.screenshot({
+    path: join(output!, "tofscope-grid-depth.png"),
+    animations: "disabled",
+  });
+  await page.getByRole("tab", { name: "Explore", exact: true }).click();
+
   await page.getByTestId("panel-profile").screenshot({
     path: join(output!, "profile-relative.png"),
     animations: "disabled",

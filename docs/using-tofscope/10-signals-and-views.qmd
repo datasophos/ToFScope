@@ -196,37 +196,5 @@ The calculation reads the selected pixels and inclusive frame range from the raw
 
 ## Grid Viewer
 
-Open **Grid Viewer** to compare the signals defined in your analysis. All signals
-are shown at first. Use **Signals** to hide or restore individual signals.
-The Grid Viewer uses the analysis's XY region of interest and its own first and
-last frames. Drag either handle on the **Depth range** slider or select the
-displayed range to enter exact frames. These frame controls apply to all three modes.
-
-- **Top (XY)** sums each signal over the selected frames.
-- **Side (XZ or YZ)** sums across the other spatial axis in the region of interest.
-- **Depth** shows one signal per column and one consecutive, non-overlapping frame
-  window per row. By default, the window width is the selected frame count divided
-  by five, rounded up. Each tile sums the signal over its window. A shorter final
-  window includes fewer frames, as shown in the row label.
-
-In Depth mode, **Colorbar scale** defaults to **Fixed per signal**, which uses one
-scale per signal across all depth windows. Choose **Individual** in **Display
-options** to scale each tile independently. Once the grid loads, select
-**Export…** and choose a format. PNG captures the complete grid at 300 dpi when it fits in one image.
-PDF and PowerPoint embed plots at 300 dpi or higher. Both formats paginate the grid and
-repeat the signal and window labels. PowerPoint uses separately editable projection images and text.
-
-Use **Display options** to fit tiles to the available width or select a tile
-size. You can also show or hide axes and ticks, the intensity colorbar, or a
-spatial scale bar. The scale bar uses the horizontal axis calibration and is
-available on plots with spatial units. Exports use the same display settings.
-
-Use **Save as…** to store the Grid Viewer settings with the analysis. Reopening
-the saved copy restores the selected view, projection, frame extent, window
-width, visible signals, colormap, and scaling mode.
-
-Side projections use acquisition frame numbers on their vertical axis and a
-fixed display aspect ratio with independent axis scales. For
-large grids, narrow the frame range or XY region of interest, hide signals,
-or increase the depth window width to stay within the browser's projection
-budget.
+Open **Grid Viewer** to compare top and side projections across signals or
+follow them through consecutive frame windows. See the [Grid Viewer guide](16-grid-viewer.qmd).
