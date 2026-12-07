@@ -17,7 +17,7 @@ class LauncherTests(unittest.TestCase):
         env = {**os.environ, "PYTHONPATH": str(diagnostics),
                "TOFSCOPE_DIAGNOSTIC_DUMP_AFTER": "0.1"}
         result = subprocess.run(
-            [sys.executable, "-c", "import subprocess, time; subprocess.check_output(['git', '--version']); time.sleep(0.3)"],
+            [sys.executable, "-c", "import subprocess, time; subprocess.run(['git', '--version'], check=True); time.sleep(0.3)"],
             env=env, capture_output=True, text=True, timeout=10, check=True,
         )
         self.assertIn("startup diagnostics: Git command started", result.stderr)

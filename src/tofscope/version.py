@@ -1,10 +1,21 @@
 """Display information for source checkouts."""
 
 import re
+import subprocess
+import tempfile
 from pathlib import Path
-from subprocess import DEVNULL, SubprocessError, check_output
+from subprocess import DEVNULL, SubprocessError
 
 from tofscope import __version__
+
+
+def _git_output(command: list[str], timeout: float = 1) -> str:
+    # A descendant can keep a Windows stdout pipe open after Git is killed.
+    with tempfile.TemporaryFile() as output:
+        subprocess.run(command, stdin=DEVNULL, stdout=output, stderr=DEVNULL,
+                       timeout=timeout, check=True)
+        output.seek(0)
+        return output.read().decode("utf-8", errors="replace")
 
 
 def display_version(root: Path | None = None) -> str:
@@ -14,19 +25,10 @@ def display_version(root: Path | None = None) -> str:
 
     git = ["git", "--no-optional-locks", "-C", str(root)]
     try:
-        commit = check_output(
-            [*git, "rev-parse", "--short=7", "HEAD"],
-            stderr=DEVNULL,
-            text=True,
-            timeout=1,
-        ).strip()
+        commit = _git_output([*git, "rev-parse", "--short=7", "HEAD"]).strip()
         if not re.fullmatch(r"[0-9a-f]{7,64}", commit):
             return __version__
-        changes = check_output(
-            [*git, "status", "--porcelain"],
-            stderr=DEVNULL,
-            timeout=1,
-        )
+        changes = _git_output([*git, "status", "--porcelain"])
     except (OSError, SubprocessError):
         return __version__
 

@@ -11,21 +11,21 @@ faulthandler.dump_traceback_later(
     file=sys.stderr,
 )
 
-_check_output = subprocess.check_output
+_run = subprocess.run
 
 
-def _diagnostic_check_output(*args, **kwargs):
+def _diagnostic_run(*args, **kwargs):
     command = args[0] if args else kwargs.get("args", [])
     if not isinstance(command, (list, tuple)) or not command or os.path.basename(str(command[0])).lower() not in ("git", "git.exe"):
-        return _check_output(*args, **kwargs)
+        return _run(*args, **kwargs)
     action = next((arg for arg in command if arg in ("rev-parse", "status")), "other")
     started = time.monotonic()
     print(f"startup diagnostics: Git command started ({action})", flush=True, file=sys.stderr)
     try:
-        return _check_output(*args, **kwargs)
+        return _run(*args, **kwargs)
     finally:
         elapsed = time.monotonic() - started
         print(f"startup diagnostics: Git command finished ({action}) after {elapsed:.3f}s", flush=True, file=sys.stderr)
 
 
-subprocess.check_output = _diagnostic_check_output
+subprocess.run = _diagnostic_run
