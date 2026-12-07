@@ -8,4 +8,3 @@
 - Added new colormap options and the ability to reverse colormaps in the Explore view and Grid Viewer.
 - Improved display options in the Explore view to make it easier to swap between SIMS/SE images and XZ/YZ projections. Cleaned up the appearance of various menus.
 - Grid Viewer display settings now reuse loaded projections. PDF and PowerPoint exports limit the resolution of very large plots to keep canvas memory bounded.
-- The Grid Viewer now limits grids to 1,024 projections as well as 16 million pixels. Small projection requests can run under tighter server memory budgets.
