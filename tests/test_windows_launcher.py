@@ -118,9 +118,23 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(load_folder(state), "")
 
     def test_service_ready_duplicate_start_and_clean_stop(self):
+        import json
         import os
+        import subprocess
+        import urllib.request
         from unittest.mock import patch
 
+        from tofscope import __version__
+        from tofscope import version as version_module
+
+        checkout = Path(version_module.__file__).resolve().parents[2]
+        expected_commit = None
+        if (checkout / ".git").exists():
+            expected_commit = subprocess.run(
+                ["git", "-C", str(checkout), "rev-parse", "--short=7", "HEAD"],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                timeout=15, check=True,
+            ).stdout.strip()
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
             folder = state / "acquisitions with spaces"
@@ -140,6 +154,13 @@ class LauncherTests(unittest.TestCase):
                         self.fail(service.log_path.read_text())
                     time.sleep(0.1)
                 self.assertTrue(service.ready(), service.log_path.read_text())
+                if expected_commit is not None:
+                    credential = json.loads((service.runtime_dir / "launch.json").read_text())
+                    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    with opener.open(credential["url"] + "/healthz", timeout=5) as response:
+                        label = json.load(response)["display_version"]
+                    expected = f"{__version__}+dev.{expected_commit}"
+                    self.assertIn(label, (expected, expected + ".dirty"), service.log_path.read_text())
                 self.assertIn("#bootstrap=", service.browser_url())
                 service.stop()
                 self.assertEqual(process.returncode, 0)

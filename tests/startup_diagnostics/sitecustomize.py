@@ -23,6 +23,9 @@ def _diagnostic_run(*args, **kwargs):
     print(f"startup diagnostics: Git command started ({action})", flush=True, file=sys.stderr)
     try:
         return _run(*args, **kwargs)
+    except Exception as exc:
+        print(f"startup diagnostics: Git command failed ({action}): {type(exc).__name__}", flush=True, file=sys.stderr)
+        raise
     finally:
         elapsed = time.monotonic() - started
         print(f"startup diagnostics: Git command finished ({action}) after {elapsed:.3f}s", flush=True, file=sys.stderr)
