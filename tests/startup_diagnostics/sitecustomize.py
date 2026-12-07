@@ -32,3 +32,14 @@ def _diagnostic_run(*args, **kwargs):
 
 
 subprocess.run = _diagnostic_run
+
+if os.environ.get("TOFSCOPE_COMPARE_MODE") == "pipe":
+    import tofscope.version
+
+    def _original_pipe_output(command, timeout=1):
+        print("startup diagnostics: using original pipe lookup", flush=True, file=sys.stderr)
+        return subprocess.check_output(
+            command, stderr=subprocess.DEVNULL, text=True, timeout=timeout,
+        )
+
+    tofscope.version._git_output = _original_pipe_output

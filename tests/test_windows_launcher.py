@@ -8,6 +8,19 @@ from tofscope.windows_launcher import ServiceController, load_folder, save_folde
 
 
 class LauncherTests(unittest.TestCase):
+    def test_comparison_mode_selects_original_pipe_lookup(self):
+        import os
+        import subprocess
+        import sys
+
+        env = {**os.environ, "PYTHONPATH": str(Path(__file__).parent / "startup_diagnostics"),
+               "TOFSCOPE_COMPARE_MODE": "pipe"}
+        result = subprocess.run(
+            [sys.executable, "-c", "import tofscope.version; print(tofscope.version._git_output.__name__)"],
+            env=env, capture_output=True, text=True, timeout=10, check=True,
+        )
+        self.assertEqual(result.stdout.strip(), "_original_pipe_output")
+
     def test_startup_diagnostics_capture_git_and_thread_stacks(self):
         import os
         import subprocess
@@ -153,6 +166,8 @@ class LauncherTests(unittest.TestCase):
                     if process.poll() is not None:
                         self.fail(service.log_path.read_text())
                     time.sleep(0.1)
+                if os.environ.get("TOFSCOPE_COMPARE_MODE"):
+                    print(f"\nLauncher comparison ({os.environ['TOFSCOPE_COMPARE_MODE']}):\n{service.log_path.read_text()}", flush=True)
                 self.assertTrue(service.ready(), service.log_path.read_text())
                 if expected_commit is not None:
                     credential = json.loads((service.runtime_dir / "launch.json").read_text())
@@ -161,6 +176,8 @@ class LauncherTests(unittest.TestCase):
                         label = json.load(response)["display_version"]
                     expected = f"{__version__}+dev.{expected_commit}"
                     self.assertIn(label, (expected, expected + ".dirty"), service.log_path.read_text())
+                    if os.environ.get("TOFSCOPE_COMPARE_MODE"):
+                        print(f"Launcher comparison development version: {label}", flush=True)
                 self.assertIn("#bootstrap=", service.browser_url())
                 service.stop()
                 self.assertEqual(process.returncode, 0)
