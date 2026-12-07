@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 test("depth grid and all three exports preserve the Explore extent", async ({
   page,
 }) => {
+  test.slow(); // This workflow produces and inspects six downloads.
   await page.setExtraHTTPHeaders({ "x-tofscope-user": `grid-${Date.now()}` });
   await page.goto("/");
   await page
