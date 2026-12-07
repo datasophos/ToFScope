@@ -88,6 +88,29 @@ test("footer links the running version to its release notes", async ({
   await expect(version).toHaveAttribute("target", "_blank");
 });
 
+test("footer labels a development build and links to the base release", async ({
+  page,
+}) => {
+  await page.route("**/healthz", (route) =>
+    route.fulfill({
+      json: {
+        status: "ok",
+        version: "0.9.8",
+        display_version: "0.9.8+dev.4f59c69.dirty",
+      },
+    }),
+  );
+  await page.goto("/");
+  const link = page.getByRole("link", {
+    name: "ToFScope 0.9.8+dev.4f59c69.dirty",
+  });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://github.com/datasophos/ToFScope/releases/tag/v0.9.8",
+  );
+});
+
 test("Datasophos credit displays the supplied wordmark", async ({ page }) => {
   await page.goto("/");
   const navDocs = page

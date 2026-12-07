@@ -56,6 +56,7 @@ from tofscope.storage.file_browser import list_data_files
 from tofscope.storage.raw_preparation import PreparationPreview
 from tofscope.storage.safe_open import open_saved_file
 from tofscope.storage.saved_files import SavedFile
+from tofscope.version import display_version
 
 
 @dataclass
@@ -237,11 +238,14 @@ def create_app(settings, services=None, bootstrap_secret=None):
     ):
         app.add_exception_handler(kind, error)
 
+    version_label = display_version()
+
     @app.get("/healthz")
     async def health():
         return {
             "status": "ok",
             "version": __version__,
+            "display_version": version_label,
             "scope": "Explore-only",
             "writes": False,
             "original_writes": False,
