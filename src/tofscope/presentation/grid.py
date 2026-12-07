@@ -1,4 +1,5 @@
-from dataclasses import dataclass, replace
+from contextlib import contextmanager
+from dataclasses import dataclass
 from itertools import groupby
 
 import numpy as np
@@ -16,20 +17,16 @@ class GridProjections:
 
 
 def spatial_axis(name, size, start, end, fov):
-    points = np.arange(size)
-    full = axis(
+    points = np.arange(start, end + 1)
+    return axis(
         name,
         "µm" if fov else "pixel",
         (points + 0.5) * fov / size if fov else points,
         fov / size if fov else 1,
     )
-    return replace(
-        full,
-        values=full.values[start : end + 1],
-        boundaries=full.boundaries[start : end + 2],
-    )
 
 
+@contextmanager
 def projections(services, owner, aid, body):
     entry = services.analyses.entry(owner, aid)
     with entry.lock:
@@ -58,11 +55,15 @@ def projections(services, owner, aid, body):
         raise CapacityError(
             "Projection batch is too large. Narrow the ROI or frame range."
         )
-    x = spatial_axis("x", nx, x0, x1, snapshot.fov_um)
-    y = spatial_axis("y", ny, y0, y1, snapshot.fov_um)
     ordered = sorted(enumerate(body.tiles), key=lambda item: item[1].signal_id)
     result = {}
     with services.cache.budget.reserve(owner, aid, estimate):
+        orientations = {tile.orientation for tile in body.tiles}
+        spatial = {}
+        if orientations & {"xy", "xz"}:
+            spatial["x"] = spatial_axis("x", nx, x0, x1, snapshot.fov_um)
+        if orientations & {"xy", "yz"}:
+            spatial["y"] = spatial_axis("y", ny, y0, y1, snapshot.fov_um)
         for signal_id, group in groupby(ordered, key=lambda item: item[1].signal_id):
             signal = get_signal(snapshot, signal_id)
             recipe = signal.recipe
@@ -85,10 +86,10 @@ def projections(services, owner, aid, body):
                         tile.orientation,
                     )
                     axes = (
-                        [x, y]
+                        [spatial["x"], spatial["y"]]
                         if tile.orientation == "xy"
                         else [
-                            y if tile.orientation == "yz" else x,
+                            spatial[tile.orientation[0]],
                             axis("frame", "frame", np.arange(tile.start, tile.end + 1)),
                         ]
                     )
@@ -106,4 +107,4 @@ def projections(services, owner, aid, body):
                         aggregation="original-resolution sum",
                     )
         services.repository.assert_current(owner, snapshot.dataset)
-    return GridProjections([result[index] for index in range(len(body.tiles))])
+        yield GridProjections([result[index] for index in range(len(body.tiles))])

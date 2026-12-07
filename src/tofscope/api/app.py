@@ -351,26 +351,43 @@ def create_app(settings, services=None, bootstrap_secret=None):
     def command(aid: str, body: CommandEnvelope, o=Depends(owner), s=Depends(svc)):
         return s.explore.apply(o, aid, body)
 
+    def bounded_json(value):
+        chunks = bytearray()
+        encoder = json.JSONEncoder(allow_nan=False, separators=(",", ":"))
+        for part in encoder.iterencode(asdict(value) if value is not None else None):
+            encoded = part.encode()
+            if len(chunks) + len(encoded) > settings.response_bytes:
+                raise CapacityError(
+                    "Response exceeds configured limit; narrow the selected signals or tolerance."
+                )
+            chunks.extend(encoded)
+        return bytes(chunks)
+
     def managed_json(o, aid, services, prepare):
         services.analyses.get(o, aid)
         reservation = services.cache.budget.reserve(o, aid, settings.response_bytes)
         try:
-            value = prepare()
-            chunks = bytearray()
-            for part in json.JSONEncoder(allow_nan=False, separators=(',', ':')).iterencode(asdict(value) if value is not None else None):
-                encoded = part.encode()
-                if len(chunks) + len(encoded) > settings.response_bytes:
-                    raise CapacityError('Response exceeds configured limit; narrow the selected signals or tolerance.')
-                chunks.extend(encoded)
-            return ManagedResponse(bytes(chunks), media_type='application/json', reservation=reservation)
+            return ManagedResponse(
+                bounded_json(prepare()),
+                media_type="application/json",
+                reservation=reservation,
+            )
         except BaseException:
             reservation.release()
             raise
 
     @app.post("/api/v1/analyses/{aid}/grid/projections", response_model=GridProjections)
     def grid_projections(aid: str, body: GridProjectionInput, o=Depends(owner), s=Depends(svc)):
-        return managed_json(o, aid, s, lambda: projections(s, o, aid, body))
-
+        with projections(s, o, aid, body) as value:
+            content = bounded_json(value)
+            reservation = s.cache.budget.reserve(o, aid, len(content))
+            try:
+                return ManagedResponse(
+                    content, media_type="application/json", reservation=reservation
+                )
+            except BaseException:
+                reservation.release()
+                raise
 
     @app.post('/api/v1/analyses/{aid}/candidates', response_model=CandidateResult)
     def candidates(aid: str, body: CandidateInput, o=Depends(owner), s=Depends(svc)):

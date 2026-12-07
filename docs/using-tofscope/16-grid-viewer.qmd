@@ -111,7 +111,8 @@ analysis. The saved copy restores the selected view and Grid Viewer settings,
 including projection mode, frame range, window width, visible signals, and
 display options. See [Saving and exports](14-saving-and-exports.qmd).
 
-If the grid exceeds the browser's projection budget, narrow the frame range
-or ROI, hide some signals, or increase the window width in Depth mode. If the
+The browser can load up to 1,024 projections and 16 million projection pixels
+per grid. To load fewer projections, narrow the frame range in Depth mode, hide
+some signals, or increase the window width. A smaller ROI reduces the pixel count. If the
 full grid is too large for PNG, export to PDF or PowerPoint to split it across
 pages or slides.

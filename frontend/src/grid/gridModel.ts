@@ -1,6 +1,10 @@
 import type { Panel } from "../api/client";
 import { imageRaster } from "../plots/imageRaster";
 
+export function gridExceedsBudget(tileCount: number, tilePixels: number) {
+  return tileCount > 1_024 || tileCount * tilePixels > 16_000_000;
+}
+
 export function partitionFrames(start: number, end: number, width: number) {
   if (
     ![start, end, width].every(Number.isSafeInteger) ||

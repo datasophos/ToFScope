@@ -12,7 +12,12 @@ import { ToolPopover } from "../explore/ToolPopover";
 import { PlotToolbarIcon } from "../plots/PlotPanel";
 import { simsColormapOptions } from "../plots/colormaps";
 import { ColormapPicker } from "../shared/ColormapPicker";
-import { gridRaster, partitionFrames, type GridCell } from "./gridModel";
+import {
+  gridExceedsBudget,
+  gridRaster,
+  partitionFrames,
+  type GridCell,
+} from "./gridModel";
 import {
   defaultPlotFeatures,
   drawProjectionGuides,
@@ -203,7 +208,6 @@ export function GridScreen({
   const depth = mode === "depth";
   const frameCount = end - start + 1;
   const width = grid?.window_width ?? Math.max(1, Math.ceil(frameCount / 5));
-  const windows = partitionFrames(start, end, depth ? width : frameCount);
   const readySignals = analysis.signals.filter((signal) => signal.recipe);
   const signals = readySignals.filter((signal) => !hidden.has(signal.id));
   const [x0, x1, y0, y1] = analysis.roi;
@@ -214,17 +218,22 @@ export function GridScreen({
       ? Math.max(0, end - start + 1) * (mode === "xz" ? roiWidth : roiHeight)
       : roiWidth * roiHeight;
   // Keep decoded values and coverage within a predictable browser memory budget.
-  const tooLarge = windows.length * signals.length * tilePixels > 16_000_000;
-  const inputs = tooLarge
-    ? []
-    : windows.flatMap(({ start, end }) =>
-        signals.map(({ id }) => ({
-          signal_id: id,
-          start,
-          end,
-          orientation: depth ? ("xy" as const) : mode,
-        })),
-      );
+  const windowWidth = depth ? width : frameCount;
+  const windowCount = Math.ceil(frameCount / windowWidth);
+  const tooLarge = gridExceedsBudget(windowCount * signals.length, tilePixels);
+  const windows = useMemo(
+    () =>
+      tooLarge || !signals.length ? [] : partitionFrames(start, end, windowWidth),
+    [tooLarge, signals.length, start, end, windowWidth],
+  );
+  const inputs = windows.flatMap(({ start, end }) =>
+    signals.map(({ id }) => ({
+      signal_id: id,
+      start,
+      end,
+      orientation: depth ? ("xy" as const) : mode,
+    })),
+  );
   const tileSize = grid?.tile_size ?? "fit";
   const tileWidth = tileSize === "fit" ? undefined : tileWidths[tileSize];
   const depthTileWidth =
@@ -255,21 +264,12 @@ export function GridScreen({
   const lastRow = depth
     ? Math.min(windows.length, visibleRow + 16)
     : windows.length;
-  const { panels, loaded, error } = useGridProjections(
+  const { panels, loaded, error, maxima } = useGridProjections(
     analysis,
     inputs,
     visibleRow * signals.length,
   );
   const ready = inputs.length > 0 && loaded === inputs.length;
-  const maxima = useMemo(() => {
-    const result = new Map<string, number>();
-    for (const panel of panels) {
-      if (!panel) continue;
-      const id = panel.signal_id ?? "";
-      result.set(id, Math.max(result.get(id) ?? 0, panel.intensity_range[1]));
-    }
-    return result;
-  }, [panels]);
   const maximum = (panel: Panel) =>
     depth && fixed && ready
       ? (maxima.get(panel.signal_id ?? "") ?? 0)
@@ -600,8 +600,9 @@ export function GridScreen({
       )}
       {tooLarge && (
         <p role="alert">
-          This grid exceeds the browser projection budget. Narrow the ROI or
-          frame range, hide signals, or use wider depth windows.
+          This grid exceeds the browser limit of 1,024 projections or 16 million
+          pixels. Narrow the ROI or frame range, hide signals, or use wider depth
+          windows.
         </p>
       )}
       {!signals.length && <p>Select at least one signal.</p>}

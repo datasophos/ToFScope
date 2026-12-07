@@ -32,11 +32,13 @@ export function useGridProjections(
     key: string;
     panels: (Panel | undefined)[];
     loaded: number;
+    maxima: ReadonlyMap<string, number>;
     error?: string;
   }>({
     key: "",
     panels: [],
     loaded: 0,
+    maxima: new Map(),
   });
 
   const checkpoint = useRef(result);
@@ -48,6 +50,7 @@ export function useGridProjections(
     const previous = checkpoint.current;
     const panels: (Panel | undefined)[] =
       previous.key === key ? previous.panels.slice() : Array(inputs.length);
+    const maxima = new Map(previous.key === key ? previous.maxima : undefined);
     const pending = new Set(
       Array.from(inputs.keys()).filter((index) => panels[index] === undefined),
     );
@@ -55,7 +58,13 @@ export function useGridProjections(
     const controller = new AbortController();
     let loaded = inputs.length - pending.size;
     function publish(error?: string) {
-      const next = { key, panels: panels.slice(), loaded, error };
+      const next = {
+        key,
+        panels: panels.slice(),
+        loaded,
+        maxima: new Map(maxima),
+        error,
+      };
       checkpoint.current = next;
       setResult(next);
     }
@@ -104,8 +113,15 @@ export function useGridProjections(
           }
           const batch = await fetchBatch(indices.map((index) => inputs[index]));
           if (controller.signal.aborted) return;
-          for (const [offset, index] of indices.entries())
-            panels[index] = batch[offset];
+          for (const [offset, index] of indices.entries()) {
+            const panel = batch[offset];
+            panels[index] = panel;
+            const signalId = inputs[index].signal_id;
+            maxima.set(
+              signalId,
+              Math.max(maxima.get(signalId) ?? 0, panel.intensity_range[1]),
+            );
+          }
           loaded += indices.length;
           publish();
         }
@@ -120,5 +136,5 @@ export function useGridProjections(
 
   return result.key === key
     ? result
-    : { panels: [], loaded: 0, error: undefined };
+    : { panels: [], loaded: 0, maxima: new Map<string, number>(), error: undefined };
 }

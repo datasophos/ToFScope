@@ -1,12 +1,25 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 
-from tofscope.presentation.grid import project
+from tofscope.presentation.grid import project, spatial_axis
 
 
 class GridProjectionTests(unittest.TestCase):
+    def test_spatial_axis_only_constructs_roi_coordinates(self):
+        arange = np.arange
+        with patch("tofscope.presentation.grid.np.arange", wraps=arange) as indices:
+            calibrated = spatial_axis("x", 4096, 200, 200, 2048)
+        indices.assert_called_once_with(200, 201)
+        self.assertEqual(calibrated.values, [100.25])
+        self.assertEqual(calibrated.boundaries, [100, 100.5])
+        pixels = spatial_axis("x", 4096, 200, 201, None)
+        self.assertEqual(pixels.values, [200, 201])
+        self.assertEqual(pixels.boundaries, [199.5, 200.5, 201.5])
+
+
     def test_projection_orientations_and_coverage(self):
         data = np.arange(24).reshape(2, 3, 4)
         roi = (1, 3, 1, 2)
@@ -23,6 +36,47 @@ class GridProjectionTests(unittest.TestCase):
 
 
 class GridApiTests(unittest.TestCase):
+    def test_small_grid_does_not_reserve_the_full_response_limit(self):
+        from fastapi.testclient import TestClient
+        from service_fixture import setup_case
+
+        from tofscope.api.app import create_app
+
+        setup_case(
+            self,
+            mode="proxy",
+            trusted_proxies=("testclient",),
+            public_origin="http://testserver",
+            response_bytes=2**20,
+            analysis_bytes=2**16,
+        )
+        headers = {"x-tofscope-user": "grid", "Origin": "http://testserver"}
+        with TestClient(create_app(self.settings)) as client:
+            response = client.post(
+                "/api/v1/analyses", headers=headers, json={"relative_path": "a.h5"}
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            analysis = response.json()
+            with patch(
+                "tofscope.presentation.grid.spatial_axis", wraps=spatial_axis
+            ) as spatial:
+                response = client.post(
+                    f"/api/v1/analyses/{analysis['id']}/grid/projections",
+                    headers=headers,
+                    json={
+                        "revision": analysis["revision"],
+                        "tiles": [{
+                            "signal_id": analysis["signals"][0]["id"],
+                            "orientation": "xz",
+                            "start": 0,
+                            "end": 0,
+                        }],
+                    },
+                )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["tiles"][0]["frame_range"], [0, 0])
+            self.assertEqual([call.args[0] for call in spatial.call_args_list], ["x"])
+
     def test_grid_requests_are_bounded_revision_checked_and_owner_scoped(self):
         from fastapi.testclient import TestClient
         from service_fixture import setup_case

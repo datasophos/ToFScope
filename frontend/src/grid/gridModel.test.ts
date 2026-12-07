@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { intensityTicks } from "./projectionPlot";
-import { partitionFrames, projectionAspect } from "./gridModel";
+import { gridExceedsBudget, partitionFrames, projectionAspect } from "./gridModel";
 
 test("partitions inclusive frames and retains the shorter last window", () => {
   expect(partitionFrames(1, 7, 3)).toEqual([
@@ -36,4 +36,10 @@ test("labels the intensity scale with integer ticks inside the true domain", () 
   expect(intensityTicks(1.75)).toEqual([0, 1]);
   expect(intensityTicks(0.25)).toEqual([0]);
   expect(intensityTicks(0)).toEqual([0]);
+});
+
+test("bounds the number of projections independently of their pixel counts", () => {
+  expect(gridExceedsBudget(129_000, 1)).toBe(true);
+  expect(gridExceedsBudget(1_024, 1)).toBe(false);
+  expect(gridExceedsBudget(2, 8_000_001)).toBe(true);
 });
