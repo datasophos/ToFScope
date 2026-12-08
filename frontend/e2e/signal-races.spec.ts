@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test("old image stays visible during a delayed signal switch", async ({
   page,
 }) => {

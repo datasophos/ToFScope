@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test("signals are created independently, chosen for images, and hidden without losing identity", async ({
   page,
 }) => {

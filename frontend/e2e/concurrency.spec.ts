@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, attachCoverage, saveCoverage } from "./coverageFixture";
 test("two users, A/B/A tabs, automatic tab recovery and denied foreign downloads", async ({
   browser,
 }) => {
@@ -8,6 +8,7 @@ test("two users, A/B/A tabs, automatic tab recovery and denied foreign downloads
     b = await browser.newContext({
       extraHTTPHeaders: { "x-tofscope-user": "concurrent-b" },
     });
+  await Promise.all([attachCoverage(a), attachCoverage(b)]);
   const p = await a.newPage(),
     q = await b.newPage();
   await p.goto("/");
@@ -69,6 +70,7 @@ test("two users, A/B/A tabs, automatic tab recovery and denied foreign downloads
   ).toBeVisible();
   await p.getByRole("button", { name: "Close analysis 1" }).click();
   await expect(view.getByRole("alert")).toContainText("Resource unavailable");
+  await Promise.all([saveCoverage(a), saveCoverage(b)]);
   await a.close();
   await b.close();
 });

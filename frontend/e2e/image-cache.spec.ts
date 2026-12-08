@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverageFixture";
 
 test("the configured memory budget evicts ion maps and front projections", async ({
   page,

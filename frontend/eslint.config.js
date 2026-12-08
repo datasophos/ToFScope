@@ -8,6 +8,8 @@ export default tseslint.config(
     ignores: [
       "src/api/generated.ts",
       "dist/**",
+      "coverage/**",
+      "coverage-browser/**",
       "test-results/**",
       "playwright-report/**",
     ],

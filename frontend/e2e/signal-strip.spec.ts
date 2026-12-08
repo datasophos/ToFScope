@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("compact signal strip keeps plots visible and exposes the full collection on demand", async ({
   page,

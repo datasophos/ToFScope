@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 // A stalled action should name its locator before the overall test budget expires.
 test.use({ actionTimeout: 10_000 });

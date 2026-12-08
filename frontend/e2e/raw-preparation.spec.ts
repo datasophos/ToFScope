@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("raw opening requires confirmation, prepares a copy and opens working plots", async ({
   page,

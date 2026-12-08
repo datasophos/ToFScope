@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("panning a zoomed spectrum preserves width and signal draft intervals", async ({
   page,

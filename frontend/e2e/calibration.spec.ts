@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./coverageFixture";
 
 async function open(page: Page) {
   await page.setExtraHTTPHeaders({ "x-tofscope-user": `depth-${Date.now()}` });

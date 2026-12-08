@@ -77,6 +77,60 @@ uv run python -m unittest discover -s tests -v
 
 This discovers and runs the Python test suite, including scientific calculations, storage, the API, and service behavior.
 
+## Measure test coverage
+
+The coverage tools use the locked development dependencies installed above. From the repository root, you can collect
+Python line coverage and open `htmlcov/index.html` for per-line details:
+
+```sh
+uv run coverage run -m unittest discover -s tests -v
+uv run coverage report
+uv run coverage html
+uv run coverage xml
+```
+
+For frontend unit coverage, run `npm --prefix frontend run test:coverage` and open
+`frontend/coverage/index.html`. This includes untested TypeScript and TSX files in `frontend/src/` and excludes test
+files and the generated API types in `src/api/generated.ts`. Python coverage includes Python modules under
+`src/tofscope/`; packaged static assets, tests, scripts, and dependencies are outside that source selection.
+The Python report tracks the test process, not independently launched subprocesses.
+
+Browser coverage is collected separately from the Playwright workflows. Start with a clean set of browser snapshots,
+then generate the report:
+
+```sh
+rm -rf frontend/.nyc_output
+npm --prefix frontend run test:e2e:coverage
+npm --prefix frontend run coverage:browser
+```
+
+Open `frontend/coverage-browser/index.html`. The report covers instrumented application modules loaded by browser
+workflows; modules never loaded are absent, so its percentage is not directly comparable to the frontend unit report.
+A browser page sends its counters on navigation and at test teardown; abrupt browser termination may lose counters.
+The tests use disposable fixtures, and coverage does not require acquisition data. Keep reports and raw snapshots
+local: they may contain source paths from the machine that ran them.
+
+CI collects Python and frontend unit coverage on Linux and merges browser snapshots from the Linux Playwright shards.
+The `unit-coverage` and `browser-coverage` workflow artifacts contain HTML and machine-readable reports. Codecov
+receives the reports with separate `unit` and `browser` flags and displays combined changed-line coverage on pull
+requests and historical coverage on its dashboard. The repository must be enabled in Codecov and its upload token
+configured as the `CODECOV_TOKEN` GitHub Actions secret; fork pull requests use Codecov's supported tokenless path.
+Coverage upload failures fail their CI job so missing reports are visible. Patch status is informational, with no
+percentage threshold; review uncovered changes and prioritize meaningful assertions over an arbitrary target.
+Compare runs using the Codecov pull request view or download artifacts from the relevant workflow runs.
+
+### Initial baseline
+
+The initial local baseline on macOS with Python 3.12 measured 89.9% Python line coverage (4,922 of 5,475 lines)
+and 16.2% frontend unit line coverage (571 of 3,523 lines). Browser workflows covered 91.87% of lines in the
+modules they loaded (3,337 of 3,632 lines); two optional real-data benchmarks were skipped. These reports use
+different source sets and should not be averaged.
+The Python report identifies platform-specific `storage/safe_open.py` and launcher paths as gaps on macOS; scientific
+integration and signal calculations also have uncovered validation and edge cases. The frontend unit report identifies
+large UI components as gaps; browser workflows exercise these components and should be reviewed alongside it.
+A high line count does not establish numerical correctness: add tests for scientific edge cases and important user
+workflows when the reports identify missing behavior. Platform-specific paths need their relevant operating system.
+
 ## Build and check distributions
 
 After building the frontend assets, create the wheel and source distribution using `uv`. This example uses a

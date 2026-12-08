@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 import { readFile } from "node:fs/promises";
 
 test("profile legend and tray markers identify curves and retain colors after removal", async ({

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("signal rename uses a spaced label and a confirmation only for edited names", async ({
   page,

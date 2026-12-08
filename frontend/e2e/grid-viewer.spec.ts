@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverageFixture";
 
 test("depth grid and all three exports preserve the Explore extent", async ({
   page,

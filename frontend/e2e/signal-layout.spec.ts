@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test("signal collection scrolls without losing labels and contextual controls fit narrow screens", async ({
   page,
 }, testInfo) => {

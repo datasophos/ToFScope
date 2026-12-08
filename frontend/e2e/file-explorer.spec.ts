@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 async function openPicker(page: import("@playwright/test").Page) {
   await page.setExtraHTTPHeaders({

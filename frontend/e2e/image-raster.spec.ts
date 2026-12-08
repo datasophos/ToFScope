@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("raster preserves pixel positions, missing data, sharp boundaries and zoom", async ({
   page,

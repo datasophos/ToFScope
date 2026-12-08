@@ -1,4 +1,4 @@
-import { test, expect as baseExpect, type Page } from "@playwright/test";
+import { test, expect as baseExpect, type Page } from "./coverageFixture";
 import type { Command, Signal } from "../src/api/client";
 import type { SpatialLayer } from "../src/volumes/spatialRenderer";
 

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("selection boundaries stay thin on wide plots and retain easy edge dragging", async ({
   page,

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 import { readFileSync } from "node:fs";
 import type { Camera } from "../src/volumes/spatialRenderer";
 

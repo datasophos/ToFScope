@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("depth modes show contextual controls, committed ranges and one desktop row", async ({
   page,

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("colormaps are selectable and restored, image selections have contrasting edges", async ({
   page,

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("scientific axes are named and line plots show cursor x without changing selection", async ({
   page,
