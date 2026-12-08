@@ -13,6 +13,7 @@ import type { RawSelection, PreparationPreview } from "./RawPreparation";
 import { ExploreScreen } from "../explore/ExploreScreen";
 export function App() {
   const [version, setVersion] = useState("");
+  const [displayVersion, setDisplayVersion] = useState("");
   const [session, setSession] = useState<Session | null>(null),
     [analyses, setAnalyses] = useState<Analysis[]>([]),
     [active, setActive] = useState(""),
@@ -57,11 +58,16 @@ export function App() {
     fetch("/healthz", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Version unavailable");
-        return response.json() as Promise<{ version?: unknown }>;
+        return response.json() as Promise<{
+          version?: unknown;
+          display_version?: unknown;
+        }>;
       })
       .then((info) => {
         if (typeof info.version === "string" && info.version)
           setVersion(info.version);
+        if (typeof info.display_version === "string")
+          setDisplayVersion(info.display_version);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -392,7 +398,7 @@ export function App() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            ToFScope {version}
+            ToFScope {displayVersion || version}
           </a>
         )}
       </footer>

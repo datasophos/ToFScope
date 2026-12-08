@@ -1,5 +1,10 @@
 import { formatNumber } from "../shared/numbers";
-import { formatTick, formatFrameTick, plotInsets } from "./axes";
+import {
+  formatTick,
+  formatFrameTick,
+  formatImageTick,
+  plotInsets,
+} from "./axes";
 import type { Panel } from "../api/client";
 import { rowSpans } from "../calibration/coordinates";
 import { imageRaster } from "./imageRaster";
@@ -34,6 +39,7 @@ export type ChartData = {
   xRange: [number, number];
   yRange: [number, number];
   palette?: Panel["palette"];
+  paletteReversed?: boolean;
   log?: boolean;
   yScale?: "log" | "linear";
   relative?: boolean;
@@ -59,6 +65,7 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
         rasterData?.values !== d.values ||
         rasterData?.log !== d.log ||
         rasterData?.palette !== d.palette ||
+        rasterData?.paletteReversed !== d.paletteReversed ||
         rasterData?.yReverse !== d.yReverse ||
         rasterData?.range?.[0] !== d.range?.[0] ||
         rasterData?.range?.[1] !== d.range?.[1])
@@ -248,7 +255,11 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
           max: d.xRange[1],
           axisLabel: {
             fontSize: 10,
-            formatter: d.xInteger ? formatFrameTick : formatTick,
+            formatter: d.xInteger
+              ? formatFrameTick
+              : d.kind === "image"
+                ? (value: number) => formatImageTick(value, d.xRange)
+                : formatTick,
             showMaxLabel: false,
             color: "#425d6b",
           },
@@ -276,7 +287,11 @@ export function mountChart(element: HTMLElement, data: ChartData): ChartHandle {
           max: d.yRange[1],
           axisLabel: {
             fontSize: 10,
-            formatter: d.yInteger ? formatFrameTick : formatTick,
+            formatter: d.yInteger
+              ? formatFrameTick
+              : d.kind === "image"
+                ? (value: number) => formatImageTick(value, d.yRange)
+                : formatTick,
             showMaxLabel: false,
             color: "#425d6b",
           },

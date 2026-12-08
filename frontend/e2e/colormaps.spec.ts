@@ -56,6 +56,21 @@ test("colormaps are selectable and restored, image selections have contrasting e
     "data-palette",
     "magma",
   );
+  await selector.click();
+  for (const name of ["Inferno", "Plasma", "Oslo", "Batlow", "Lajolla"]) {
+    await expect(page.getByRole("option", { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole("option", { name: "Oslo", exact: true }).click();
+  await expect(ion).toHaveAttribute("data-palette", "oslo");
+  await expect(projection).toHaveAttribute("data-palette", "oslo");
+  const forwardIon = await canvasImage(ion);
+  const forwardProjection = await canvasImage(projection);
+  const reverse = page.getByRole("checkbox", { name: "Reverse colormap" });
+  await reverse.click();
+  await expect(reverse).toBeChecked();
+  await expect.poll(() => canvasImage(ion)).not.toBe(forwardIon);
+  await expect.poll(() => canvasImage(projection)).not.toBe(forwardProjection);
+  await choose("Magma");
   expect(imageRequests).toEqual([]);
   const state = await page.evaluate(
     async () => (await (await fetch("/api/v1/analyses")).json())[0],
@@ -103,6 +118,9 @@ test("colormaps are selectable and restored, image selections have contrasting e
     ["gray", "#00b8a9", "#064d49"],
     ["viridis", "#f02ec4", "#64104e"],
     ["cividis", "#f02ec4", "#64104e"],
+    ["inferno", "#22e6ee", "#095a63"],
+    ["plasma", "#22e6ee", "#095a63"],
+    ["lajolla", "#22e6ee", "#095a63"],
     ["magma", "#22e6ee", "#095a63"],
   ]) {
     await choose(

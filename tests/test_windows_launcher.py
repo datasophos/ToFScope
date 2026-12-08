@@ -8,6 +8,23 @@ from tofscope.windows_launcher import ServiceController, load_folder, save_folde
 
 
 class LauncherTests(unittest.TestCase):
+    def test_startup_diagnostics_capture_git_and_thread_stacks(self):
+        import os
+        import subprocess
+        import sys
+
+        diagnostics = Path(__file__).parent / "startup_diagnostics"
+        env = {**os.environ, "PYTHONPATH": str(diagnostics),
+               "TOFSCOPE_DIAGNOSTIC_DUMP_AFTER": "0.1"}
+        result = subprocess.run(
+            [sys.executable, "-c", "import subprocess, time; subprocess.run(['git', '--version'], check=True); time.sleep(0.3)"],
+            env=env, capture_output=True, text=True, timeout=10, check=True,
+        )
+        self.assertIn("startup diagnostics: Git command started", result.stderr)
+        self.assertIn("startup diagnostics: Git command finished", result.stderr)
+        self.assertIn("Timeout", result.stderr)
+        self.assertIn("<string>", result.stderr)
+
     def test_open_file_uses_platform_handler(self):
         from unittest.mock import patch
 
@@ -101,13 +118,33 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(load_folder(state), "")
 
     def test_service_ready_duplicate_start_and_clean_stop(self):
+        import json
+        import os
+        import subprocess
+        import urllib.request
+        from unittest.mock import patch
+
+        from tofscope import __version__
+        from tofscope import version as version_module
+
+        checkout = Path(version_module.__file__).resolve().parents[2]
+        expected_commit = None
+        if (checkout / ".git").exists():
+            expected_commit = subprocess.run(
+                ["git", "-C", str(checkout), "rev-parse", "--short=7", "HEAD"],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                timeout=15, check=True,
+            ).stdout.strip()
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
             folder = state / "acquisitions with spaces"
             folder.mkdir()
             service = ServiceController(state)
             try:
-                service.start(folder)
+                diagnostics = str(Path(__file__).parent / "startup_diagnostics")
+                pythonpath = os.pathsep.join(filter(None, [diagnostics, os.environ.get("PYTHONPATH")]))
+                with patch.dict(os.environ, {"PYTHONPATH": pythonpath}):
+                    service.start(folder)
                 process = service.process
                 with self.assertRaises(ValueError):
                     service.start(folder)
@@ -117,6 +154,13 @@ class LauncherTests(unittest.TestCase):
                         self.fail(service.log_path.read_text())
                     time.sleep(0.1)
                 self.assertTrue(service.ready(), service.log_path.read_text())
+                if expected_commit is not None:
+                    credential = json.loads((service.runtime_dir / "launch.json").read_text())
+                    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    with opener.open(credential["url"] + "/healthz", timeout=5) as response:
+                        label = json.load(response)["display_version"]
+                    expected = f"{__version__}+dev.{expected_commit}"
+                    self.assertIn(label, (expected, expected + ".dirty"), service.log_path.read_text())
                 self.assertIn("#bootstrap=", service.browser_url())
                 service.stop()
                 self.assertEqual(process.returncode, 0)

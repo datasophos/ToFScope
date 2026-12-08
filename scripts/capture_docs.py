@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
 CAPTURES = (
     "tofscope-explore.png",
+    "tofscope-grid-top.png",
+    "tofscope-grid-depth.png",
     "tofscope-front-projection-xz.png",
     "tofscope-front-projection-yz.png",
     "tofscope-isotope-identification.png",

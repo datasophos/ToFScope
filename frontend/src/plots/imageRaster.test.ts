@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChartData } from "./selectedRenderer";
+import { colormaps } from "./colormaps";
 import { imagePixels } from "./imageRaster";
 
 const image: ChartData = {
@@ -77,5 +78,28 @@ it("uses canonical interior colors rather than interpolated approximations", () 
       range: [0, 255],
     });
     expect(Array.from(pixels)).toEqual([...rgb, 255]);
+  }
+});
+
+it("renders and reverses each new palette without changing coverage", () => {
+  for (const palette of [
+    "inferno",
+    "plasma",
+    "oslo",
+    "batlow",
+    "lajolla",
+  ] as const) {
+    const table = colormaps[palette];
+    expect(table).toHaveLength(768);
+    const forward = imagePixels({ ...image, palette }).pixels;
+    const reversed = imagePixels({
+      ...image,
+      palette,
+      paletteReversed: true,
+    }).pixels;
+    expect([...forward.slice(0, 3)]).toEqual([...table.slice(0, 3)]);
+    expect([...reversed.slice(0, 3)]).toEqual([...table.slice(-3)]);
+    expect([...reversed.slice(12, 15)]).toEqual([...table.slice(0, 3)]);
+    expect(reversed[11]).toBe(0);
   }
 });

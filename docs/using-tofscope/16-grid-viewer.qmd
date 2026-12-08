@@ -1,0 +1,119 @@
+---
+title: "Grid Viewer"
+---
+
+You can use the **Grid Viewer** tab to compare spatial distributions
+across the signals in an analysis. All signals defined in the analysis appear
+by default. To hide or restore a signal, use the
+[**Signals**](#grid-image-signals) button and the checkboxes within.
+
+The grid view uses the analysis's XY region of interest (ROI) as defined on
+the *Expore* tab. If you have not set an ROI, it uses the full XY field.
+For instructions on defining signals and changing the ROI, see
+[Signals and views](10-signals-and-views.qmd).
+
+## Choose a projection
+
+Use the [projection buttons](#grid-image-modes) to switch between the different Grid Viewer modes.
+
+```{=html}
+<figure class="figure">
+  <div class="explore-overview">
+    <img src="../assets/tofscope-grid-top.png" alt="Grid Viewer in Top mode, with the projection toolbar and side-by-side silicon, aluminum, titanium, and phosphorus maps of the demo acquisition.">
+    <span id="grid-image-modes" class="explore-highlight" style="left:1.5%;top:4.63%;width:15.7%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-range" class="explore-highlight" style="left:17.9%;top:4.63%;width:19.1%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-colormap" class="explore-highlight" style="left:37.7%;top:4.63%;width:8%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-display" class="explore-highlight" style="left:46.4%;top:4.63%;width:6.55%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-signals" class="explore-highlight" style="left:53.7%;top:4.63%;width:5%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-export" class="explore-highlight" style="left:93%;top:4.63%;width:5.45%;height:7.32%" aria-hidden="true"></span>
+  </div>
+  <figcaption class="figure-caption">Top projections of silicon, aluminum, titanium, and phosphorus across all 128 frames of the synthetic demo acquisition.</figcaption>
+</figure>
+```
+
+| Mode | What each tile shows |
+|---|---|
+| **Top (XY)** | A top-down XY map summed over the selected frames. |
+| **Side (XZ)** | An X-by-frame front projection summed along Y within the ROI. |
+| **Side (YZ)** | A Y-by-frame front projection summed along X within the ROI. |
+| **Depth** | A top-down XY map summed over one frame window. Each column is a signal and each row is a consecutive depth window. |
+
+## Set the frame range and window width
+
+The Grid Viewer defaults to showing the full acquisition depth range.
+Its frame range applies to every projection mode and is independent of
+any depth range defined in the *Explore* view. To modify the depth range:
+
+- Drag either [slider handle](#grid-image-range) to change the first or last frame.
+- Drag the center of the highlighted range to move both endpoints together while keeping the same number of frames.
+- Select the displayed range to enter exact values in **First frame** and **Last frame**. Both endpoints are included and numbering starts at zero.
+
+In the Grid Viewer's **Depth** mode, setting
+[**Window width**](#grid-image-window-width) allows you customize the number
+of frames to sum per row. The default is the selected frame count divided
+by five and rounded up. Depth windows are consecutive and do not overlap.
+
+For example, frames 0–24 with a width of 10 produce rows for frames 0 through 9,
+10 through 19, and 20 through 24. The last row sums five frames, so compare
+summed intensities with the shorter interval in mind.
+
+```{=html}
+<figure class="figure">
+  <div class="explore-overview">
+    <img src="../assets/tofscope-grid-depth.png" alt="Grid Viewer in Depth mode, with a Frames column on the left and separate columns of silicon, aluminum, titanium, and phosphorus maps for consecutive frame windows.">
+    <span id="grid-image-window-width" class="explore-highlight" style="left:37.05%;top:2.09%;width:8.9%;height:3.3%" aria-hidden="true"></span>
+    <span id="grid-image-frames" class="explore-highlight" style="left:0.96%;top:6.6%;width:6.75%;height:90%" aria-hidden="true"></span>
+  </div>
+  <figcaption class="figure-caption">Depth mode shows one signal per column and labels each window in the Frames column.</figcaption>
+</figure>
+```
+
+## Adjust display and color scaling
+
+Use the [colormap picker](#grid-image-colormap) in the toolbar to
+choose a palette. The [**Display options**](#grid-image-display) button allows
+you to modify display settings for all tiles, including whether to
+reverse the colormap, select the individual tile sizes, or toggle visibility
+of *Axes and tick marks*, *Spatial scale bars*, and *Intensity colorbars*.
+The spatial scale bar uses the horizontal axis calibration when spatial
+units are available.
+
+*Colorbar scales:* The top-down and side views all use intensity colorbars
+scaled to each image individually. In the Depth mode, you can choose between two color scaling options:
+
+- **Fixed per signal** is the default. Each signal uses one scale across all its windows, so a given color represents the same intensity down that signal's column. Different signals can have different scales.
+- **Individual** scales each tile independently (like the top-down and side modes). This setting is useful to see spatial detail in areas with low overall intensity.
+
+## Export or save the grid
+
+Once the projections load, you can use the [**Export…**](#grid-image-export) button and choose a specifc format to save the view. Exports will use
+the selected signals, colormap, color scales, and plot annotations you have defined in the interface.
+
+| Format | Output |
+|---|---|
+| **PNG** | One image of the complete grid at 300 dpi, subject to possible browser image size limits. |
+| **PDF** | A paginated document with plots embedded at 300 dpi or higher. |
+| **PowerPoint** | A slide deck with plots embedded at 300 dpi or higher. Labels are editable text, and each projection is a separate image you can move or resize. |
+
+Top and Side view exports use a projection title and a footer documenting
+the frame range, the active ROI in pixels, and color scaling.
+Depth mode exports label each signal column and frame row once per page
+or slide. The footer records the ROI, color scaling, and any shorter final window.
+
+As with the other tools in ToFScope, using the **Save as…** button will store
+the grid viewer's state in a saved copy of the analysis. When you reopen the
+analysis, the saved copy restores the Grid Viewer settings,
+including projection mode, frame range, window width, visible signals, and
+display options. See [Saving and exports](14-saving-and-exports.qmd) for more detail.
+
+## Limitations
+
+The browser can load up to 1,024 projections and 16 million projection pixels
+per grid. To load fewer projections, narrow the frame range in Depth mode, hide
+some signals, or increase the window width. A smaller ROI will also reduce the
+pixel count. If the full grid is too large for a PNG export, you can instead export to PDF or PowerPoint to split it across pages or slides.
+
+Currently, the grid viewer does not take into account any physical depth 
+calibration defined in the analysis. The frame range and window width are in 
+acquisition frames, not physical depth units. This feature may be added in a 
+future release of ToFScope.

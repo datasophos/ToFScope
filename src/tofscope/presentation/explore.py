@@ -15,6 +15,7 @@ from tofscope.application.signals import (
 )
 from tofscope.presentation.coordinates import depth_samples
 from tofscope.presentation.data import Axis, Curve, ExploreData, Panel
+from tofscope.science.projections import project
 from tofscope.storage.explorer import _se_mean, file_key
 
 PANELS = {"ion", "front", "spectrum", "profile"}
@@ -200,6 +201,7 @@ class ExplorePresenter:
                             aggregation=aggregation,
                             intensity_range=bounds,
                             palette="gray" if s.display.image == "se" else s.display.colormap,
+                            palette_reversed=s.display.image != "se" and s.display.colormap_reversed,
                             log=s.display.log,
                             signal_id=s.image_signal_id,
                             signal_name=image_signal(s).name,
@@ -208,19 +210,17 @@ class ExplorePresenter:
                         )
                     if "front" in panels:
                         yz = s.display.front_orientation == "yz"
-                        front = np.full((last - first + 1, (y1 - y0 + 1) if yz else (x1 - x0 + 1)), np.nan)
-                        l = max(first, r.frames[0])
-                        h = min(last, r.frames[1])
-                        if l <= h:
-                            front[l - first : h - first + 1] = a[
-                                l - r.frames[0] : h - r.frames[0] + 1, y0 : y1 + 1, x0 : x1 + 1
-                            ].sum(axis=2 if yz else 1, dtype=np.float64)
+                        front = project(
+                            a, r.frames, (first, last), s.roi,
+                            "yz" if yz else "xz",
+                        )
                         spatial_axis, start, end = (yaxis, y0, y1) if yz else (xaxis, x0, x1)
                         fx = replace(spatial_axis, values=spatial_axis.values[start : end + 1], boundaries=spatial_axis.boundaries[start : end + 2])
                         result["front"] = self.panel(
                             "image",
                             [fx, depth_axis],
                             palette=s.display.colormap,
+                            palette_reversed=s.display.colormap_reversed,
                             values=front[indices],
                             **geometry,
                             aggregation="exact sum along ROI x" if yz else "exact sum along ROI y",

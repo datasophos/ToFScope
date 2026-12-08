@@ -50,7 +50,7 @@ test("the configured memory budget evicts ion maps and front projections", async
   const projectionRequest = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith("/data"),
   );
-  await front.getByRole("button", { name: "Switch to Y-Z projection" }).click();
+  await front.getByRole("button", { name: "YZ", exact: true }).click();
   expect(
     new URL((await projectionRequest).url()).searchParams.get("panels"),
   ).toBe("front");

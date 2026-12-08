@@ -12,12 +12,15 @@ the first steps. The installation guide also covers updates, uninstalling, and t
 
 ## Using ToFScope
 
-- [Signals and views](../using-tofscope/10-signals-and-views.qmd): choosing ion channels, defining mass windows, and exploring regions and frame ranges.
-- [Depth calibration](../using-tofscope/11-depth-calibration.qmd): connecting acquisition frames with known physical depths.
-- [Peak identification](../using-tofscope/12-identification.qmd): searching isotope candidates and measuring selected signals.
-- [3D visualization](../using-tofscope/13-3d-visualization.qmd): comparing spatial signals as overlays or tiles.
-- [Saving and exports](../using-tofscope/14-saving-and-exports.qmd): preserving an analysis or sharing CSV and image results.
-- [Preparing raw acquisitions](../using-tofscope/15-raw-preparation.qmd): creating initial ion maps when a file contains raw events.
+| Guide | What it covers |
+| --- | --- |
+| [Signals and views](../using-tofscope/10-signals-and-views.qmd) | Choose ion channels, define mass windows, and explore selected regions and frame ranges. |
+| [Depth calibration](../using-tofscope/11-depth-calibration.qmd) | Match acquisition frames to known physical depths. |
+| [Peak identification](../using-tofscope/12-identification.qmd) | Search for isotope candidates and measure selected signals. |
+| [3D visualization](../using-tofscope/13-3d-visualization.qmd) | Compare spatial signals in three dimensions as overlays or tiles. |
+| [Grid Viewer](../using-tofscope/16-grid-viewer.qmd) | Compare top, side, and depth projections in a tableau grid and export the results. |
+| [Saving and exports](../using-tofscope/14-saving-and-exports.qmd) | Save an analysis or export results as CSV files and images. |
+| [Preparing raw acquisitions](../using-tofscope/15-raw-preparation.qmd) | Create initial ion maps from raw events in an acquisition file. |
 
 ## Technical documentation
 

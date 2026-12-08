@@ -14,6 +14,12 @@ from pydantic import (
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 
 
+Colormap = Literal[
+    "gray", "viridis", "magma", "cividis", "inferno", "plasma", "oslo", "batlow", "lajolla"
+]
+DisplayColormap = Colormap | Literal["ion"]
+
+
 class SpatialModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -58,8 +64,23 @@ class SpatialLayer(SpatialModel):
         return self
 
 
+class GridView(SpatialModel):
+    mode: Literal["xy", "xz", "yz", "depth"] = "xy"
+    frames: tuple[StrictInt, StrictInt] | None = None
+    window_width: StrictInt | None = Field(default=None, ge=1)
+    hidden_signal_ids: tuple[str, ...] = Field(default=(), max_length=129)
+    fixed_scale: StrictBool = True
+    tile_size: Literal["fit", "small", "medium", "large"] = "fit"
+    show_axes: StrictBool = True
+    show_scale_bar: StrictBool = False
+    show_colorbar: StrictBool = True
+    colormap: Colormap | None = None
+    colormap_reversed: StrictBool = False
+
+
 class SpatialView(SpatialModel):
-    screen: Literal["explore", "volume"] = "explore"
+    screen: Literal["explore", "volume", "grid"] = "explore"
+    grid: GridView = GridView()
     layers: tuple[SpatialLayer, ...] = Field(default=(), max_length=129)
     mode: Literal["overlay", "tiles"] = "overlay"
     tile_columns: StrictInt = Field(default=2, ge=1, le=4)
@@ -81,10 +102,18 @@ class SpatialView(SpatialModel):
         return self
 
 
-def validate_spatial(spatial, signals, has_se=True):
+def validate_spatial(spatial, signals, has_se=True, frame_count=None):
     ready = {s.id for s in signals if s.recipe is not None}
     if has_se:
         ready.add('@se')
     if not {x.signal_id for x in spatial.layers} <= ready:
         raise ValueError("Spatial layers must reference ready named signals.")
+    hidden = spatial.grid.hidden_signal_ids
+    if len(set(hidden)) != len(hidden) or not set(hidden) <= {s.id for s in signals}:
+        raise ValueError("Invalid grid signal references.")
+    frames = spatial.grid.frames
+    if frames is not None and (not 0 <= frames[0] <= frames[1] or (
+        frame_count is not None and frames[1] >= frame_count
+    )):
+        raise ValueError("Grid frame range outside acquisition.")
     return spatial

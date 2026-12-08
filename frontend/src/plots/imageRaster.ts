@@ -10,9 +10,7 @@ export function imagePixels(d: ChartData) {
     d.log ? Math.log1p(Math.max(0, value)) : value;
   const [min, max] = d.range || [0, 1];
   const lookup =
-    d.palette === "magma" || d.palette === "cividis"
-      ? colormaps[d.palette]
-      : colormaps.viridis;
+    colormaps[d.palette as keyof typeof colormaps] ?? colormaps.viridis;
   const low = transform(min),
     span = transform(max) - low || 1;
   for (let row = 0; row < height; row++) {
@@ -22,13 +20,12 @@ export function imagePixels(d: ChartData) {
       if (value === null || !Number.isFinite(value)) continue;
       const t = Math.max(0, Math.min(1, (transform(value) - low) / span));
       const offset = (targetRow * width + column) * 4;
+      const index = Math.round(t * 255);
+      const level = d.paletteReversed ? 255 - index : index;
       if (d.palette === "gray") {
-        pixels[offset] =
-          pixels[offset + 1] =
-          pixels[offset + 2] =
-            Math.round(255 * t);
+        pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = level;
       } else {
-        const color = Math.round(t * 255) * 3;
+        const color = level * 3;
         pixels[offset] = lookup[color];
         pixels[offset + 1] = lookup[color + 1];
         pixels[offset + 2] = lookup[color + 2];

@@ -90,10 +90,10 @@ test("capture documentation views using the synthetic demo", async ({
     .locator("option")
     .filter({ hasText: /^Al ·/ });
   await expect(al).toHaveCount(1);
-  await page
-    .getByLabel("Image signal")
-    .selectOption((await al.getAttribute("value"))!);
-  await expect(page.getByTestId("panel-ion")).toContainText("Al");
+  const imageSignal = page.getByLabel("Image signal");
+  const alSignal = (await al.getAttribute("value"))!;
+  await imageSignal.selectOption(alSignal);
+  await expect(imageSignal).toHaveValue(alSignal);
   await expect(
     page.getByTestId("panel-spectrum").locator("canvas").first(),
   ).toBeVisible();
@@ -112,6 +112,7 @@ test("capture documentation views using the synthetic demo", async ({
   );
   await settleCanvas(page.getByTestId("panel-ion").locator("canvas").first());
   await capture(page, "tofscope-explore.png");
+
   await page.getByTestId("panel-profile").screenshot({
     path: join(output!, "profile-relative.png"),
     animations: "disabled",
@@ -160,20 +161,21 @@ test("capture documentation views using the synthetic demo", async ({
     .getByRole("button", { name: "Discard and continue", exact: true })
     .click();
   await page.setViewportSize({ width: 2400, height: 1100 });
-  await page.getByTestId("panel-front").screenshot({
+  const front = page.getByTestId("panel-front");
+  await expect(
+    front.getByRole("button", { name: "XZ", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await settleCanvas(front.locator("canvas").first());
+  await front.screenshot({
     path: join(output!, "tofscope-front-projection-xz.png"),
     animations: "disabled",
   });
-  await page
-    .getByTestId("panel-front")
-    .getByRole("button", { name: "Switch to Y-Z projection" })
-    .click();
-  await expect(
-    page
-      .getByTestId("panel-front")
-      .getByRole("button", { name: "Switch to X-Z projection" }),
-  ).toBeVisible();
-  await page.getByTestId("panel-front").screenshot({
+  const yz = front.getByRole("button", { name: "YZ", exact: true });
+  await yz.click();
+  await expect(yz).toHaveAttribute("aria-pressed", "true");
+  await expect(front).toHaveAttribute("data-x-axis", "Y (µm)");
+  await settleCanvas(front.locator("canvas").first());
+  await front.screenshot({
     path: join(output!, "tofscope-front-projection-yz.png"),
     animations: "disabled",
   });
@@ -303,6 +305,33 @@ test("capture documentation views using the synthetic demo", async ({
     animations: "disabled",
   });
   await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Explore", exact: true }).click();
+  for (const signal of [/^Ti ·/, /^P ·/]) {
+    await page.getByRole("button", { name: "Add signal", exact: true }).click();
+    await page
+      .getByRole("listbox", { name: "Stored signals" })
+      .getByRole("option", { name: signal })
+      .click();
+  }
+  await page.getByRole("tab", { name: "Grid Viewer", exact: true }).click();
+  const grid = page.getByRole("tabpanel", { name: "Grid Viewer" });
+  const gridRasters = grid.locator(".grid-projection-raster");
+  await expect(gridRasters).toHaveCount(4);
+  await grid.screenshot({
+    path: join(output!, "tofscope-grid-top.png"),
+    animations: "disabled",
+  });
+  await grid.getByRole("button", { name: "Depth", exact: true }).click();
+  await grid.getByRole("button", { name: "Display options", exact: true }).click();
+  const gridDisplay = page.getByRole("dialog", { name: "Grid display" });
+  await gridDisplay.getByRole("button", { name: "Medium", exact: true }).click();
+  await gridDisplay.getByRole("button", { name: "Close Grid display", exact: true }).click();
+  await expect(gridRasters.nth(7)).toBeVisible();
+  await expect(grid.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await grid.screenshot({
+    path: join(output!, "tofscope-grid-depth.png"),
+    animations: "disabled",
+  });
   await page
     .getByRole("button", { name: "Open TOFexplorer file", exact: true })
     .click();

@@ -20,6 +20,7 @@ from tofscope.api.schemas import (
     CandidateInput,
     CreateSaveFolder,
     FolderLocations,
+    GridProjectionInput,
     MeasureIsotopes,
     OpenAcquisition,
     PrepareAcquisition,
@@ -45,6 +46,7 @@ from tofscope.application.signals import image_signal
 from tofscope.presentation.data import ExploreData
 from tofscope.presentation.explore import ExplorePresenter
 from tofscope.presentation.exports import ExportService
+from tofscope.presentation.grid import GridProjections, projections
 from tofscope.storage.acquisitions import (
     AcquisitionRepository,
     DatasetBusy,
@@ -54,6 +56,7 @@ from tofscope.storage.file_browser import list_data_files
 from tofscope.storage.raw_preparation import PreparationPreview
 from tofscope.storage.safe_open import open_saved_file
 from tofscope.storage.saved_files import SavedFile
+from tofscope.version import display_version
 
 
 @dataclass
@@ -235,11 +238,14 @@ def create_app(settings, services=None, bootstrap_secret=None):
     ):
         app.add_exception_handler(kind, error)
 
+    version_label = display_version()
+
     @app.get("/healthz")
     async def health():
         return {
             "status": "ok",
             "version": __version__,
+            "display_version": version_label,
             "scope": "Explore-only",
             "writes": False,
             "original_writes": False,
@@ -345,21 +351,43 @@ def create_app(settings, services=None, bootstrap_secret=None):
     def command(aid: str, body: CommandEnvelope, o=Depends(owner), s=Depends(svc)):
         return s.explore.apply(o, aid, body)
 
+    def bounded_json(value):
+        chunks = bytearray()
+        encoder = json.JSONEncoder(allow_nan=False, separators=(",", ":"))
+        for part in encoder.iterencode(asdict(value) if value is not None else None):
+            encoded = part.encode()
+            if len(chunks) + len(encoded) > settings.response_bytes:
+                raise CapacityError(
+                    "Response exceeds configured limit; narrow the selected signals or tolerance."
+                )
+            chunks.extend(encoded)
+        return bytes(chunks)
+
     def managed_json(o, aid, services, prepare):
         services.analyses.get(o, aid)
         reservation = services.cache.budget.reserve(o, aid, settings.response_bytes)
         try:
-            value = prepare()
-            chunks = bytearray()
-            for part in json.JSONEncoder(allow_nan=False, separators=(',', ':')).iterencode(asdict(value) if value is not None else None):
-                encoded = part.encode()
-                if len(chunks) + len(encoded) > settings.response_bytes:
-                    raise CapacityError('Response exceeds configured limit; narrow the selected signals or tolerance.')
-                chunks.extend(encoded)
-            return ManagedResponse(bytes(chunks), media_type='application/json', reservation=reservation)
+            return ManagedResponse(
+                bounded_json(prepare()),
+                media_type="application/json",
+                reservation=reservation,
+            )
         except BaseException:
             reservation.release()
             raise
+
+    @app.post("/api/v1/analyses/{aid}/grid/projections", response_model=GridProjections)
+    def grid_projections(aid: str, body: GridProjectionInput, o=Depends(owner), s=Depends(svc)):
+        with projections(s, o, aid, body) as value:
+            content = bounded_json(value)
+            reservation = s.cache.budget.reserve(o, aid, len(content))
+            try:
+                return ManagedResponse(
+                    content, media_type="application/json", reservation=reservation
+                )
+            except BaseException:
+                reservation.release()
+                raise
 
     @app.post('/api/v1/analyses/{aid}/candidates', response_model=CandidateResult)
     def candidates(aid: str, body: CandidateInput, o=Depends(owner), s=Depends(svc)):

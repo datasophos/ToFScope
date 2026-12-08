@@ -118,7 +118,7 @@ class ExploreService:
                     patch['signals'] = tuple(updated if r.id == signal.id else r for r in s.signals)
             elif kind == 'set_spatial':
                 from tofscope.application.spatial import validate_spatial
-                patch['spatial'] = validate_spatial(c.spatial, s.signals, s.has_se)
+                patch['spatial'] = validate_spatial(c.spatial, s.signals, s.has_se, s.shape[0])
             elif kind == 'set_roi':
                 x0, x1, y0, y1 = c.roi
                 if not 0 <= x0 <= x1 < s.shape[2] or not 0 <= y0 <= y1 < s.shape[1]:
@@ -142,9 +142,12 @@ class ExploreService:
                     raise ValueError('Add a positive-depth anchor first.')
                 patch.update(depth_unit=c.unit, depth_coordinates=c.coordinates)
             elif kind == 'set_display':
-                patch['display'] = DisplaySettings(c.log, c.relative, c.image, s.display.spectrum_log if c.spectrum_log is None else c.spectrum_log, s.display.colormap if c.colormap is None else c.colormap, s.display.front_orientation if c.front_orientation is None else c.front_orientation)
+                patch['display'] = DisplaySettings(c.log, c.relative, c.image, s.display.spectrum_log if c.spectrum_log is None else c.spectrum_log, s.display.colormap if c.colormap is None else c.colormap, s.display.front_orientation if c.front_orientation is None else c.front_orientation, s.display.colormap_reversed if c.colormap_reversed is None else c.colormap_reversed)
             if kind == 'remove_signal':
                 patch['spatial'] = s.spatial.model_copy(update={
+                    'grid': s.spatial.grid.model_copy(update={
+                        'hidden_signal_ids': tuple(x for x in s.spatial.grid.hidden_signal_ids if x != signal.id),
+                    }),
                     'layers': tuple(x for x in s.spatial.layers if x.signal_id != signal.id),
                     'solo': None if s.spatial.solo == signal.id else s.spatial.solo,
                 })

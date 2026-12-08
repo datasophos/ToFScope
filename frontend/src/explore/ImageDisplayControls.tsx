@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Analysis, Panel } from "../api/client";
 import { ToolPopover } from "./ToolPopover";
+import { simsColormapOptions } from "../plots/colormaps";
 import { ColormapPicker } from "../shared/ColormapPicker";
 import { LevelsControl } from "../shared/LevelsControl";
 
@@ -41,14 +42,6 @@ export function ImageDisplayControls({
           className="image-display-settings"
           onClose={() => setOpen(false)}
         >
-          <label>
-            <input
-              type="checkbox"
-              checked={a.display.log}
-              onChange={(e) => display({ log: e.target.checked })}
-            />
-            Log colors
-          </label>
           <div className="image-display-colormap">
             <span>SIMS colormap</span>
             <ColormapPicker
@@ -58,27 +51,34 @@ export function ImageDisplayControls({
                   ? "viridis"
                   : (a.display.colormap ?? "viridis")
               }
-              options={[
-                { value: "viridis", label: "Viridis", palette: "Viridis" },
-                { value: "cividis", label: "Cividis", palette: "Cividis" },
-                { value: "magma", label: "Magma", palette: "Magma" },
-                { value: "gray", label: "Grayscale", palette: "Gray" },
-              ]}
+              options={simsColormapOptions}
+              reversed={a.display.colormap_reversed}
               onChange={(value) =>
                 display({ colormap: value as Analysis["display"]["colormap"] })
               }
             />
           </div>
-          <label>
-            Image{" "}
-            <select
-              aria-label="Image"
-              value={a.display.image}
-              onChange={(e) => display({ image: e.target.value })}
-            >
-              <option value="sims">SIMS</option>
-              {a.has_se && <option value="se">SE</option>}
-            </select>
+          <label className="popover-check-row">
+            <span className="signal-choice">
+              <input
+                type="checkbox"
+                checked={a.display.log}
+                onChange={(e) => display({ log: e.target.checked })}
+              />
+            </span>
+            Log colors
+          </label>
+          <label className="popover-check-row">
+            <span className="signal-choice">
+              <input
+                type="checkbox"
+                checked={a.display.colormap_reversed}
+                onChange={(event) =>
+                  display({ colormap_reversed: event.target.checked })
+                }
+              />
+            </span>
+            Reverse colormap
           </label>
           {a.display.image === "se" &&
             (sePanel && values.length ? (

@@ -77,8 +77,15 @@ export function useAnalysis(
             signal_name: signal?.name,
             signal_version: signal?.recipe_version,
           };
-        } else if (panel.palette !== a.display.colormap) {
-          reused[name] = { ...panel, palette: a.display.colormap };
+        } else if (
+          panel.palette !== a.display.colormap ||
+          panel.palette_reversed !== a.display.colormap_reversed
+        ) {
+          reused[name] = {
+            ...panel,
+            palette: a.display.colormap,
+            palette_reversed: a.display.colormap_reversed,
+          };
         }
       }
       if (dataRef.current && Object.keys(reused).length) {

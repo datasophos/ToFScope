@@ -293,6 +293,16 @@
               },
               "depth_exaggeration": 1.0,
               "frame_stretch": 1.2,
+              "grid": {
+                "colormap_reversed": false,
+                "fixed_scale": true,
+                "hidden_signal_ids": [],
+                "mode": "xy",
+                "show_axes": true,
+                "show_colorbar": true,
+                "show_scale_bar": false,
+                "tile_size": "fit"
+              },
               "layers": [],
               "linked": true,
               "mode": "overlay",
@@ -883,16 +893,33 @@
       "DisplaySettings": {
         "properties": {
           "colormap": {
-            "default": "viridis",
-            "enum": [
-              "ion",
-              "gray",
-              "viridis",
-              "magma",
-              "cividis"
+            "anyOf": [
+              {
+                "enum": [
+                  "gray",
+                  "viridis",
+                  "magma",
+                  "cividis",
+                  "inferno",
+                  "plasma",
+                  "oslo",
+                  "batlow",
+                  "lajolla"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "ion",
+                "type": "string"
+              }
             ],
-            "title": "Colormap",
-            "type": "string"
+            "default": "viridis",
+            "title": "Colormap"
+          },
+          "colormap_reversed": {
+            "default": false,
+            "title": "Colormap Reversed",
+            "type": "boolean"
           },
           "front_orientation": {
             "default": "xz",
@@ -985,6 +1012,203 @@
           "save_destination"
         ],
         "title": "FolderLocations",
+        "type": "object"
+      },
+      "GridProjectionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/GridTileInput"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Tiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "tiles"
+        ],
+        "title": "GridProjectionInput",
+        "type": "object"
+      },
+      "GridProjections": {
+        "properties": {
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/Panel"
+            },
+            "title": "Tiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiles"
+        ],
+        "title": "GridProjections",
+        "type": "object"
+      },
+      "GridTileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "orientation": {
+            "enum": [
+              "xy",
+              "xz",
+              "yz"
+            ],
+            "title": "Orientation",
+            "type": "string"
+          },
+          "signal_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Signal Id",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "signal_id",
+          "orientation",
+          "start",
+          "end"
+        ],
+        "title": "GridTileInput",
+        "type": "object"
+      },
+      "GridView": {
+        "additionalProperties": false,
+        "properties": {
+          "colormap": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gray",
+                  "viridis",
+                  "magma",
+                  "cividis",
+                  "inferno",
+                  "plasma",
+                  "oslo",
+                  "batlow",
+                  "lajolla"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colormap"
+          },
+          "colormap_reversed": {
+            "default": false,
+            "title": "Colormap Reversed",
+            "type": "boolean"
+          },
+          "fixed_scale": {
+            "default": true,
+            "title": "Fixed Scale",
+            "type": "boolean"
+          },
+          "frames": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frames"
+          },
+          "hidden_signal_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 129,
+            "title": "Hidden Signal Ids",
+            "type": "array"
+          },
+          "mode": {
+            "default": "xy",
+            "enum": [
+              "xy",
+              "xz",
+              "yz",
+              "depth"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "show_axes": {
+            "default": true,
+            "title": "Show Axes",
+            "type": "boolean"
+          },
+          "show_colorbar": {
+            "default": true,
+            "title": "Show Colorbar",
+            "type": "boolean"
+          },
+          "show_scale_bar": {
+            "default": false,
+            "title": "Show Scale Bar",
+            "type": "boolean"
+          },
+          "tile_size": {
+            "default": "fit",
+            "enum": [
+              "fit",
+              "small",
+              "medium",
+              "large"
+            ],
+            "title": "Tile Size",
+            "type": "string"
+          },
+          "window_width": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Width"
+          }
+        },
+        "title": "GridView",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1747,16 +1971,33 @@
             "type": "integer"
           },
           "palette": {
-            "default": "viridis",
-            "enum": [
-              "ion",
-              "gray",
-              "viridis",
-              "magma",
-              "cividis"
+            "anyOf": [
+              {
+                "enum": [
+                  "gray",
+                  "viridis",
+                  "magma",
+                  "cividis",
+                  "inferno",
+                  "plasma",
+                  "oslo",
+                  "batlow",
+                  "lajolla"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "ion",
+                "type": "string"
+              }
             ],
-            "title": "Palette",
-            "type": "string"
+            "default": "viridis",
+            "title": "Palette"
+          },
+          "palette_reversed": {
+            "default": false,
+            "title": "Palette Reversed",
+            "type": "boolean"
           },
           "relative": {
             "default": false,
@@ -2327,12 +2568,20 @@
             "anyOf": [
               {
                 "enum": [
-                  "ion",
                   "gray",
                   "viridis",
                   "magma",
-                  "cividis"
+                  "cividis",
+                  "inferno",
+                  "plasma",
+                  "oslo",
+                  "batlow",
+                  "lajolla"
                 ],
+                "type": "string"
+              },
+              {
+                "const": "ion",
                 "type": "string"
               },
               {
@@ -2340,6 +2589,17 @@
               }
             ],
             "title": "Colormap"
+          },
+          "colormap_reversed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colormap Reversed"
           },
           "front_orientation": {
             "anyOf": [
@@ -2823,6 +3083,19 @@
             "title": "Frame Stretch",
             "type": "number"
           },
+          "grid": {
+            "$ref": "#/components/schemas/GridView",
+            "default": {
+              "colormap_reversed": false,
+              "fixed_scale": true,
+              "hidden_signal_ids": [],
+              "mode": "xy",
+              "show_axes": true,
+              "show_colorbar": true,
+              "show_scale_bar": false,
+              "tile_size": "fit"
+            }
+          },
           "layers": {
             "default": [],
             "items": {
@@ -2875,7 +3148,8 @@
             "default": "explore",
             "enum": [
               "explore",
-              "volume"
+              "volume",
+              "grid"
             ],
             "title": "Screen",
             "type": "string"
@@ -3660,6 +3934,55 @@
           }
         },
         "summary": "Export"
+      }
+    },
+    "/api/v1/analyses/{aid}/grid/projections": {
+      "post": {
+        "operationId": "grid_projections_api_v1_analyses__aid__grid_projections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "title": "Aid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridProjectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridProjections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grid Projections"
       }
     },
     "/api/v1/analyses/{aid}/isotopes.csv": {

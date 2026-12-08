@@ -13,15 +13,16 @@ ToFScope runs locally on Windows, macOS, and Linux as a Python application and o
 
 **[Read the ToFScope documentation](https://datasophos.github.io/ToFScope/)** for installation, user guides, deployment, and developer information. Start with [Install and launch](https://datasophos.github.io/ToFScope/docs/getting-started/installation.html) or [Your first analysis](https://datasophos.github.io/ToFScope/docs/getting-started/first-analysis.html).
 
-![ToFScope Explore showing an ion map, mass spectrum, front projection, and depth profile from a synthetic demo acquisition](https://raw.githubusercontent.com/datasophos/ToFScope/main/docs/assets/tofscope-explore.png)
+![ToFScope Explore showing an ion map, mass spectrum, front projection, and depth profile](https://raw.githubusercontent.com/datasophos/ToFScope/main/docs/assets/tofscope-explore.png)
 
-*Explore view showing an ion map, mass spectrum, front projection, and depth profile for a synthetic demo acquisition.*
+*The Explore view, showing an ion map, mass spectrum, front projection, and depth profile from a synthetic acquisition.
 
 ## What you can do
 
 - **Explore an acquisition:** view ion maps, a mass spectrum, XZ or YZ front projections, and depth profiles together; choose custom regions of interest and frame range.
 - **Calculate a sub-region mass spectrum:** reconstruct the mass spectrum for the selected pixels and frames from raw detection events.
 - **Compare signals:** use stored ion channels or define custom mass windows from the spectrum, then compare their profiles.
+- **Compare projections in Grid Viewer:** view top or side projections side by side, or compare consecutive frame ranges in Depth mode. Export the grid as PNG, PDF, or PowerPoint.
 - **Work with depth:** add calibration anchors to display profiles and projections in physical depth where calibration is known.
 - **Inspect peaks and isotopes:** find candidate atomic isotope ions and measure selected signals over a region and frame range.
 - **Visualize in 3D:** compare SIMS signals and secondary electron images as volume overlays or tiled views, with histogram-based levels, color, and opacity controls.
@@ -62,7 +63,8 @@ For step-by-step installation, folder setup, and troubleshooting, see [Install a
 1. Open an acquisition and choose a stored signal, or create one from a mass window in the spectrum.
 2. Select a frame range and region of interest to explore its ion image, front projection, and depth profile. The front projection is cropped to the region’s horizontal bounds and summed over its vertical bounds. Add other signals to compare profiles.
 3. Use **Depth calibration…** if you have known frame-to-depth measurements, or open **3D volume** to explore the signal spatially.
-4. Choose **Save as…** to save a new analysis copy. After a restart, open it through **Saved files** to resume your saved work.
+4. Use the **Grid Viewer** to compare projections for the signals you added. Choose **Depth** mode to see how each signal changes across consecutive frame ranges.
+5. Choose **Save as…** to save a new analysis copy. After a restart, open it through **Saved files** to resume your saved work.
 
 Saving leaves the source acquisition unchanged. Unsaved tabs and in-progress calculations do not survive a restart. Some raw files require preparation into a new copy before exploration; ToFScope previews that step and asks for confirmation.
 

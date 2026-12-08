@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, TypeAdapter
 
-from tofscope.application.spatial import SpatialView
+from tofscope.application.spatial import DisplayColormap, SpatialView
 
 
 class StrictModel(BaseModel):
@@ -86,7 +86,8 @@ class SetDisplay(StrictModel):
     image: Literal["sims", "se"] = "sims"
     front_orientation: Literal["xz", "yz"] | None = None
     spectrum_log: StrictBool | None = None
-    colormap: Literal["ion", "gray", "viridis", "magma", "cividis"] | None = None
+    colormap: DisplayColormap | None = None
+    colormap_reversed: StrictBool | None = None
 
 
 class AnchorInput(StrictModel):

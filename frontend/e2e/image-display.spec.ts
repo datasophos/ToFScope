@@ -16,7 +16,7 @@ test("colormap picker previews gradients and supports keyboard selection", async
   const picker = page.getByRole("combobox", { name: "SIMS colormap" });
   await picker.click();
   const list = page.getByRole("listbox", { name: "SIMS colormap options" });
-  await expect(list.getByRole("option")).toHaveCount(4);
+  await expect(list.getByRole("option")).toHaveCount(9);
   await expect(
     list.getByRole("option", { name: "Magma" }).locator(".colormap-swatch"),
   ).toHaveCSS("background-image", /linear-gradient/);
@@ -24,7 +24,7 @@ test("colormap picker previews gradients and supports keyboard selection", async
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("panel-ion")).toHaveAttribute(
     "data-palette",
-    "cividis",
+    "magma",
   );
   await expect(picker).toBeFocused();
 });

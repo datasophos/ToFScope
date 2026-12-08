@@ -53,14 +53,16 @@ const named: Record<string, ColorStop[]> = {
 };
 export function vtkColorStops(name: string, reversed = false): ColorStop[] {
   const table = colormaps[name.toLowerCase() as keyof typeof colormaps];
-  const stops: ColorStop[] = table
-    ? Array.from({ length: 256 }, (_, i) => [
-        i / 255,
-        table[i * 3],
-        table[i * 3 + 1],
-        table[i * 3 + 2],
-      ])
-    : (named[name] ?? reds);
+  const stops: ColorStop[] =
+    named[name] ??
+    (table
+      ? Array.from({ length: 256 }, (_, i) => [
+          i / 255,
+          table[i * 3],
+          table[i * 3 + 1],
+          table[i * 3 + 2],
+        ])
+      : reds);
   return reversed
     ? stops
         .slice()

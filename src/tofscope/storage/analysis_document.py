@@ -1,4 +1,4 @@
-from tofscope.application.spatial import SpatialView, validate_spatial
+from tofscope.application.spatial import DisplayColormap, SpatialView, validate_spatial
 
 """Bounded, versioned analysis state, independent of service identities and plots."""
 import json
@@ -82,7 +82,8 @@ class DocumentDisplay(StrictModel):
     image: Literal['sims', 'se'] = 'sims'
     front_orientation: Literal["xz", "yz"] = "xz"
     spectrum_log: StrictBool = True
-    colormap: Literal["ion", "gray", "viridis", "magma", "cividis"] = "viridis"
+    colormap: DisplayColormap = "viridis"
+    colormap_reversed: StrictBool = False
 
 
 class DocumentMeasurement(StrictModel):
@@ -120,7 +121,7 @@ class SavedAnalysisDocument(StrictModel):
             raise ValueError('Saved calibration must include sorted anchors and fixed origin.')
         if self.depth_coordinates == 'depth' and len(anchors) < 2:
             raise ValueError('Saved physical coordinates require positive anchors.')
-        validate_spatial(self.spatial, self.signals)
+        validate_spatial(self.spatial, self.signals, frame_count=nz)
         ids = {s.id for s in self.signals}
         if len(ids) != len(self.signals) or self.image_signal_id not in ids:
             raise ValueError('Invalid saved signal relationships.')
@@ -197,6 +198,9 @@ def restore_snapshot(document: SavedAnalysisDocument, initial: AnalysisSnapshot)
         rows.append(SignalSnapshot(ids[row.id], row.name, row.style_index, recipe,
                                    materialization_id=row.materialization_id, assignment=row.assignment))
     spatial = document.spatial.model_copy(update={
+        'grid': document.spatial.grid.model_copy(update={
+            'hidden_signal_ids': tuple(ids[x] for x in document.spatial.grid.hidden_signal_ids),
+        }),
         'layers': tuple(layer.model_copy(update={'signal_id': ids.get(layer.signal_id, layer.signal_id)}) for layer in document.spatial.layers),
         'solo': ids.get(document.spatial.solo, document.spatial.solo) if document.spatial.solo else None,
     })
