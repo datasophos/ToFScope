@@ -119,18 +119,6 @@ Coverage upload failures fail their CI job so missing reports are visible. Patch
 percentage threshold; review uncovered changes and prioritize meaningful assertions over an arbitrary target.
 Compare runs using the Codecov pull request view or download artifacts from the relevant workflow runs.
 
-### Initial baseline
-
-The initial local baseline on macOS with Python 3.12 measured 89.9% Python line coverage (4,922 of 5,475 lines)
-and 16.2% frontend unit line coverage (571 of 3,523 lines). Browser workflows covered 91.87% of lines in the
-modules they loaded (3,337 of 3,632 lines); two optional real-data benchmarks were skipped. These reports use
-different source sets and should not be averaged.
-The Python report identifies platform-specific `storage/safe_open.py` and launcher paths as gaps on macOS; scientific
-integration and signal calculations also have uncovered validation and edge cases. The frontend unit report identifies
-large UI components as gaps; browser workflows exercise these components and should be reviewed alongside it.
-A high line count does not establish numerical correctness: add tests for scientific edge cases and important user
-workflows when the reports identify missing behavior. Platform-specific paths need their relevant operating system.
-
 ## Build and check distributions
 
 After building the frontend assets, create the wheel and source distribution using `uv`. This example uses a
