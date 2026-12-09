@@ -148,6 +148,13 @@ Coverage upload failures fail their CI job so missing reports are visible. Patch
 percentage threshold; review uncovered changes and prioritize meaningful assertions over an arbitrary target.
 Compare runs using the Codecov pull request view or download artifacts from the relevant workflow runs.
 
+CI runs one macOS job on pull requests and pushes to `main`. It checks the
+Python 3.12 suite, package installation, and browser smoke tests for plot layout,
+modifier-key interactions, and 3D rendering. The full Playwright suite runs on
+Linux in three shards. You can run the full browser suite and Python 3.11 and
+3.14 tests on a Mac by selecting **Extended macOS tests** in GitHub Actions and
+choosing **Run workflow**.
+
 ## Build and check distributions
 
 After building the frontend assets, create the wheel and source distribution using `uv`. This example uses a

@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   frontend-audit:
     name: Frontend dependency audit
@@ -94,12 +97,6 @@ jobs:
           - os: ubuntu-latest
             platform: Linux
             python-version: '3.14'
-          - os: macos-latest
-            platform: macOS
-            python-version: '3.11'
-          - os: macos-latest
-            platform: macOS
-            python-version: '3.14'
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -170,13 +167,28 @@ jobs:
         if: runner.os == 'Linux'
         run: uv run python scripts/check_container.py
       - run: git diff --check
+      - name: Install Chrome for macOS smoke tests
+        if: runner.os == 'macOS'
+        run: npm --prefix frontend exec -- playwright install chrome
+      - name: Run macOS browser smoke tests
+        if: runner.os == 'macOS'
+        run: >-
+          npm --prefix frontend run test:e2e --
+          help.spec.ts plot-pan.spec.ts plot-wheel.spec.ts volume-projection.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure() && runner.os == 'macOS'
+        with:
+          name: macos-browser-smoke-failures
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
   browser-tests:
     name: Browser tests (${{ matrix.os }}, shard ${{ matrix.shard }}/3)
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
@@ -191,21 +203,16 @@ jobs:
       - run: uv sync --frozen
       - run: npm --prefix frontend ci
       - name: Install Chrome and Linux dependencies
-        if: runner.os == 'Linux'
         run: npm --prefix frontend exec -- playwright install --with-deps chrome
-      - name: Install Chrome
-        if: runner.os == 'macOS'
-        run: npm --prefix frontend exec -- playwright install chrome
       - name: Run browser workflows
         env:
-          TOFSCOPE_COVERAGE: ${{ runner.os == 'Linux' && '1' || '0' }}
+          TOFSCOPE_COVERAGE: '1'
         run: npm --prefix frontend run test:e2e -- --shard=${{ matrix.shard }}/3 --grep-invert 'volumes\.spec\.ts'
       - name: Run 3D volume workflows
         env:
-          TOFSCOPE_COVERAGE: ${{ runner.os == 'Linux' && '1' || '0' }}
+          TOFSCOPE_COVERAGE: '1'
         run: npm --prefix frontend run test:e2e -- volumes.spec.ts --fully-parallel --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
         with:
           name: browser-coverage-shard-${{ matrix.shard }}
           path: frontend/.nyc_output/*.json

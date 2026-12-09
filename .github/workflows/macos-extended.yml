@@ -1,0 +1,37 @@
+name: Extended macOS tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    name: macOS browser and Python compatibility tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --frozen
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend exec -- playwright install chrome
+      - name: Run full browser suite
+        run: npm --prefix frontend run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: macos-extended-browser-failures
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Run Python 3.11 tests
+        if: '!cancelled()'
+        run: uv run --frozen --python 3.11 python -m unittest discover -s tests -v
+      - name: Run Python 3.14 tests
+        if: '!cancelled()'
+        run: uv run --frozen --python 3.14 python -m unittest discover -s tests -v
