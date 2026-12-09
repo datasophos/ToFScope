@@ -1,0 +1,14 @@
+{
+  "package-manager": "npm",
+  "skip-dev": true,
+  "high": true,
+  "allowlist": [
+    // PptxGenJS excludes image-size from browser builds. ToFScope exports only
+    // canvas-generated PNGs. Revisit if the export moves to Node or takes external images.
+    // Forks to evaluate for browser export compatibility before removing these exceptions:
+    // pptxgenjs-plus (requires Node 24+): https://github.com/lofcz/pptxgenjs-plus
+    // @neo-ma/pptxgenjs: https://github.com/NeomaVerwaltung/PptxGenJS
+    "GHSA-5p2g-fcmc-qvqq|pptxgenjs>image-size",
+    "GHSA-w3rx-r6r6-pgpr|pptxgenjs>image-size"
+  ]
+}
