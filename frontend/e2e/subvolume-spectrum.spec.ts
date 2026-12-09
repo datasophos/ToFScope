@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverageFixture";
 
 test("calculate a selected spectrum and return to the acquisition spectrum", async ({
   page,

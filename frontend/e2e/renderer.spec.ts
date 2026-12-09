@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 for (const candidate of ["echarts", "plotly"])
   test(`${candidate}: exact selections, move/resize, zoom and async resize`, async ({
     page,

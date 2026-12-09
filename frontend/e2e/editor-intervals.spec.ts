@@ -1,6 +1,6 @@
 import { openSpectrumAction } from "./spectrum-actions";
 import { manageSignals } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("all draft intervals remain visible and compact bounds preserve exact values", async ({
   page,

@@ -23,3 +23,11 @@ frontend/playwright-report/
 /docs/**/*.html
 /.quarto/
 /docs/**/.quarto/
+
+# Local coverage reports
+.coverage*
+coverage.xml
+htmlcov/
+frontend/coverage/
+frontend/coverage-browser/
+frontend/.nyc_output/

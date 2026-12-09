@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("ROI outline updates after drawing and exact edits without reloading the ion image", async ({
   page,

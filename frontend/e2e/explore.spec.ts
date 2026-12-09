@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test.use({ extraHTTPHeaders: { "x-tofscope-user": "browser-a" } });
 test.setTimeout(60000);
 test("image loading indicator is centered on the image while switching to SE", async ({

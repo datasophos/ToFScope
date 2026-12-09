@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 import type { SpatialProbeWindow } from "../evaluation/spatialProbeTypes";
 test("compare spatial geometry on the same registered fixture", async ({
   page,

@@ -1,7 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import istanbul from "vite-plugin-istanbul";
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    ...(process.env.TOFSCOPE_COVERAGE === "1"
+      ? [istanbul({ include: "src/**/*", exclude: ["src/**/*.test.ts", "src/api/generated.ts"], extension: [".ts", ".tsx"], requireEnv: false })]
+      : []),
+  ],
   server: {
     port: 18763,
     strictPort: true,

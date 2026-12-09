@@ -1,6 +1,7 @@
 """Build documentation with a public release-feed fallback for API rate limits."""
 
 import re
+import subprocess
 from functools import lru_cache
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree
@@ -20,13 +21,36 @@ def release_metadata(url):
     response.raise_for_status()
     page = response.text
     if "released this" in page:
-        match = re.search(r'released this\s*<relative-time[^>]*datetime="([^"]+)"', page)
+        match = re.search(
+            r'released this\s*<relative-time[^>]*datetime="([^"]+)"', page
+        )
         if not match:
             raise ValueError(f"Cannot find publication date for {url}")
         return match.group(1), "Pre-release" in page
     if 'class="release-header"' in page:
         return None
     raise ValueError(f"Cannot determine whether {url} is a published release")
+
+
+def feed_body(entry):
+    """Convert Atom HTML content to Markdown expected by Great Docs."""
+    content = entry.find(f"{ATOM}content")
+    if content is None:
+        return ""
+    body = content.text or ""
+    if content.get("type") != "html":
+        return body
+    body = subprocess.run(
+        ["quarto", "pandoc", "--from=html", "--to=gfm", "--wrap=none"],
+        input=body,
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    # Great Docs linkifies bare compare URLs, including URLs inside autolinks.
+    return re.sub(
+        r"<(https://github\.com/[^\s<>]+/compare/[^\s<>]+)>", r"[\1](\1)", body
+    )
 
 
 def fetch_releases(self, owner, repo, max_releases=50):
@@ -58,14 +82,16 @@ def fetch_releases(self, owner, repo, max_releases=50):
             if metadata is None:
                 continue
             published, prerelease = metadata
-            releases.append({
-                "tag_name": tag,
-                "name": entry.findtext(f"{ATOM}title", default=tag),
-                "body": entry.findtext(f"{ATOM}content", default=""),
-                "published_at": published,
-                "html_url": href,
-                "prerelease": prerelease,
-            })
+            releases.append(
+                {
+                    "tag_name": tag,
+                    "name": entry.findtext(f"{ATOM}title", default=tag),
+                    "body": feed_body(entry),
+                    "published_at": published,
+                    "html_url": href,
+                    "prerelease": prerelease,
+                }
+            )
             if len(releases) >= max_releases:
                 break
     if not releases:

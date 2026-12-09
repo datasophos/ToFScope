@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("plots have no resize handles and share rounded maximized surfaces", async ({
   page,

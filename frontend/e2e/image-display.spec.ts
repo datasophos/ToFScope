@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("colormap picker previews gradients and supports keyboard selection", async ({
   page,

@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("atomic annotation preserves labels and explicit measurement becomes stale", async ({
   page,

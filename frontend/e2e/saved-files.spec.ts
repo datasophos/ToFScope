@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 test("saving waits for a pending signal rename", async ({ page }) => {
   await page.setExtraHTTPHeaders({

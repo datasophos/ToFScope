@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 for (const zero of [true, false]) {
   test(`measurement explains ${zero ? "zero intensity" : "a single signal's share"} without an isotope assignment`, async ({

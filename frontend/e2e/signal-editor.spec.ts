@@ -1,5 +1,5 @@
 import { manageSignals, addSignal } from "./signal-controls";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test("explicit spectrum modes, dirty-draft choice, precise bounds and independent file drafts", async ({
   page,
 }) => {

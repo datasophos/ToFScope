@@ -116,8 +116,36 @@ jobs:
       - run: git diff --exit-code -- frontend/openapi.json frontend/src/api/generated.ts
       - run: npm --prefix frontend run typecheck
       - run: npm --prefix frontend test
+        if: runner.os != 'Linux'
+      - run: npm --prefix frontend run test:coverage
+        if: runner.os == 'Linux'
       - run: uv run python scripts/build_frontend.py
       - run: uv run python -m unittest discover -s tests -v
+        if: runner.os != 'Linux'
+      - run: uv run coverage run -m unittest discover -s tests -v
+        if: runner.os == 'Linux'
+      - name: Export Python coverage
+        if: runner.os == 'Linux'
+        run: |
+          uv run coverage report
+          uv run coverage xml
+          uv run coverage html
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: unit-coverage
+          path: |
+            coverage.xml
+            htmlcov/
+            frontend/coverage/
+      - uses: codecov/codecov-action@v5
+        if: runner.os == 'Linux'
+        with:
+          files: coverage.xml,frontend/coverage/lcov.info
+          flags: unit
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: true
       - run: uv build
       - run: uv run python scripts/check_distribution.py --artifacts dist --output /tmp/tofscope-distribution
       - name: Check container
@@ -151,9 +179,20 @@ jobs:
         if: runner.os == 'macOS'
         run: npm --prefix frontend exec -- playwright install chrome
       - name: Run browser workflows
+        env:
+          TOFSCOPE_COVERAGE: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: npm --prefix frontend run test:e2e -- --shard=${{ matrix.shard }}/3 --grep-invert 'volumes\.spec\.ts'
       - name: Run 3D volume workflows
+        env:
+          TOFSCOPE_COVERAGE: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: npm --prefix frontend run test:e2e -- volumes.spec.ts --fully-parallel --shard=${{ matrix.shard }}/3
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: browser-coverage-shard-${{ matrix.shard }}
+          path: frontend/.nyc_output/*.json
+          if-no-files-found: error
+          include-hidden-files: true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -161,3 +200,32 @@ jobs:
           path: frontend/test-results/
           if-no-files-found: ignore
           retention-days: 7
+  browser-coverage:
+    name: Browser coverage report
+    needs: browser-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: browser-coverage-shard-*
+          path: frontend/.nyc_output
+          merge-multiple: true
+      - run: npm --prefix frontend run coverage:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-coverage
+          path: frontend/coverage-browser/
+      - uses: codecov/codecov-action@v5
+        with:
+          files: frontend/coverage-browser/lcov.info
+          flags: browser
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: true

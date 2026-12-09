@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 
 type WheelWindow = Window & {
   plotWheel: { prevented: boolean; modifier: boolean }[];

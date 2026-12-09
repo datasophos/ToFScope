@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test.beforeEach(async ({ page }, info) => {
   await page.setExtraHTTPHeaders({ "x-tofscope-user": `races-${info.title}` });
 });

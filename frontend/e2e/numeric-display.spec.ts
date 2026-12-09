@@ -1,5 +1,5 @@
 import { openSpectrumAction } from "./spectrum-actions";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverageFixture";
 test("mass windows and calibration show compact values while submitting exact scientific inputs", async ({
   page,
 }) => {

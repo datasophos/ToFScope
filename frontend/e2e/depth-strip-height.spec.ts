@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverageFixture";
 
 test("viewing depths keeps the same height across modes", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
