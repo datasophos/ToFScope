@@ -1,6 +1,8 @@
 name: Extended macOS tests
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 10 * * *'
 permissions:
   contents: read
 jobs:
