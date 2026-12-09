@@ -77,6 +77,20 @@ uv run python -m unittest discover -s tests -v
 
 This discovers and runs the Python test suite, including scientific calculations, storage, the API, and service behavior.
 
+## Audit frontend dependencies
+
+CI reports all npm audit findings and fails on high or critical advisories in npm production dependencies.
+You can run the same checks from `frontend/`:
+
+```sh
+npm audit
+npm exec --yes --package=audit-ci@7.1.1 -- audit-ci --config audit-ci.jsonc
+```
+
+The first command is informational in CI. The gate uses npm's dependency classifications, which can differ
+from what the frontend build bundles. `frontend/audit-ci.jsonc` records exceptions by advisory and dependency
+path. Review the exceptions when changing either the export library or how it receives images.
+
 ## Measure test coverage
 
 The coverage tools use the locked development dependencies installed above. From the repository root, you can collect

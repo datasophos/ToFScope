@@ -4,6 +4,24 @@ on:
     branches: [main]
   pull_request:
 jobs:
+  frontend-audit:
+    name: Frontend dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Report all frontend dependency findings
+        run: npm audit
+        continue-on-error: true
+      - name: Gate high and critical production findings
+        run: npm exec --yes --package=audit-ci@7.1.1 -- audit-ci --config audit-ci.jsonc
   lint:
     name: Python and frontend lint
     runs-on: ubuntu-latest
