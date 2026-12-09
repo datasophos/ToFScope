@@ -2448,6 +2448,9 @@ small {
 .grid-export-trigger {
   margin-inline-start: auto;
 }
+.grid-loading + .grid-export-trigger {
+  margin-inline-start: 0;
+}
 .grid-export-actions {
   display: grid;
   gap: 2px;
@@ -2548,6 +2551,21 @@ small {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
+}
+.grid-loading {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  margin-inline-start: auto;
+  color: #617582;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.grid-loading progress {
+  width: 80px;
+  max-width: 100%;
+  accent-color: #166c84;
 }
 .grid-tile {
   display: flex;
