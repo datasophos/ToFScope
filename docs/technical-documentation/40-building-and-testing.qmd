@@ -100,7 +100,7 @@ ToFScope because of the way the library is used. The advisories are:
 
 Reasons for exceptions:
 
-> The browser bundle does not `image-size` in any code, and the Grid Viewer’s
+> The browser bundle does not include `image-size` in any code, and the Grid Viewer’s
 > PowerPoint export embeds only PNGs generated directly from ToFScope’s canvas.
 > The full audit still reports both advisories. The exceptions should be 
 > revisited  if the export library changes, the export moves to Node code, or
