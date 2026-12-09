@@ -79,7 +79,8 @@ This discovers and runs the Python test suite, including scientific calculations
 
 ## Audit frontend dependencies
 
-CI reports all npm audit findings and fails on high or critical advisories in npm production dependencies.
+CI reports all npm audit findings and fails on high or critical
+advisories in npm production dependencies.
 You can run the same checks from `frontend/`:
 
 ```sh
@@ -87,16 +88,23 @@ npm audit
 npm exec --yes --package=audit-ci@7.1.1 -- audit-ci --config audit-ci.jsonc
 ```
 
-The first command is informational in CI. The gate uses npm's dependency classifications, which can differ
-from what the frontend build bundles. `frontend/audit-ci.jsonc` currently exempts two `image-size` advisories
-only on the `pptxgenjs > image-size` dependency path:
+The first command is informational in CI. The second command is a hard gate that
+uses npm's dependency classifications. 
+
+`frontend/audit-ci.jsonc` currently exempts two `image-size` advisories
+on the `pptxgenjs > image-size` dependency path that are known not to affect
+ToFScope because of the way the library is used. The advisories are:
 
 - [GHSA-5p2g-fcmc-qvqq](https://github.com/advisories/GHSA-5p2g-fcmc-qvqq) covers denial of service in the JPEG XL and HEIF parsers.
 - [GHSA-w3rx-r6r6-pgpr](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) covers denial of service in the Apple Icon Image (ICNS) parser.
 
-The browser bundle excludes `image-size`, and the Grid Viewer’s PowerPoint export embeds only PNGs generated
-from ToFScope’s canvas. The full audit still reports both advisories. Revisit these exceptions if the export
-library changes, the export moves to Node, or it starts accepting external images.
+Reasons for exceptions:
+
+> The browser bundle does not `image-size` in any code, and the Grid Viewer’s
+> PowerPoint export embeds only PNGs generated directly from ToFScope’s canvas.
+> The full audit still reports both advisories. The exceptions should be 
+> revisited  if the export library changes, the export moves to Node code, or
+> it starts accepting external images.
 
 ## Measure test coverage
 
