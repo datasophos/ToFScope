@@ -15,8 +15,15 @@ class VendorEventTests(unittest.TestCase):
             with self.subTest(raster=(ny, nx)), h5py.File(
                 "fixture", "w", driver="core", backing_store=False
             ) as f:
-                for key, value in dict(NbrWaveforms=2, NbrBlocks=2, NbrMemories=1,
-                                       NbrCubes=1, NbrSegments=nx, NbrWrites=1).items():
+                metadata = {
+                    "NbrWaveforms": 2,
+                    "NbrBlocks": 2,
+                    "NbrMemories": 1,
+                    "NbrCubes": 1,
+                    "NbrSegments": nx,
+                    "NbrWrites": 1,
+                }
+                for key, value in metadata.items():
                     f.attrs[key] = np.array([value], dtype="int32")
                 fs = f.create_group("FullSpectra")
                 fs.attrs["SampleInterval"] = np.array([1e-9], dtype="float32")
@@ -40,11 +47,9 @@ class VendorEventTests(unittest.TestCase):
                     words = np.r_[words, np.uint32((2 << 24) | ((base + 2) * ratio)),
                                   np.array([2.88, 5.76], dtype="float32").view("uint32")]
                 events = EventBatch(words, np.array([0]), np.array([len(words)]), (1, 1))
-                def mass(bins):
-                    return ((np.asarray(bins) - b) / a) ** 2
-
-                axis = mass(np.arange(600))
-                windows = mass([[base + 1.8, base + 2.1], [base + 2.9, base + 3.1]])
+                bin_windows = np.array([[base + 1.8, base + 2.1], [base + 2.9, base + 3.1]])
+                axis = ((np.arange(600) - b) / a) ** 2
+                windows = ((bin_windows - b) / a) ** 2
                 result = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
                 np.testing.assert_allclose(result.ravel(), [.25, 0] if timestamp_only else [.5, .5])
 

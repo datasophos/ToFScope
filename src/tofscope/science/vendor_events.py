@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 import numpy as np
 
-
 # Bounded event reads already admit 64 scratch bytes per word.
 # Allow for waveform expansion or peak-table grouping on top of that.
 EXTRA_SCRATCH_PER_WORD = 48
