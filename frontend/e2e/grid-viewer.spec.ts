@@ -442,3 +442,34 @@ test("save and reopen restores grid settings and signal visibility", async ({
   await page.getByRole("button", { name: /^Signals \(\d+\)$/ }).click();
   await expect(firstSignal).not.toBeChecked();
 });
+
+test("shows stable projection progress while the grid loads", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-tofscope-user": `grid-progress-${Date.now()}` });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open TOFexplorer/ }).first().click();
+  await page.getByRole("button", { name: "◫ a.h5", exact: true }).dblclick();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/grid/projections", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("tab", { name: "Grid Viewer" }).click();
+  const progress = page.getByRole("progressbar", { name: "Loading projections" });
+  await expect(page.locator(".grid-controls").getByRole("progressbar", { name: "Loading projections" })).toHaveCount(1);
+  await expect(progress).toBeVisible();
+  await expect(progress).toHaveAttribute("value", "0");
+  await page.locator(".grid-loading label").evaluate((label) => {
+    label.textContent = "0 / 30";
+  });
+  const before = await progress.boundingBox();
+  await page.locator(".grid-loading label").evaluate((label) => {
+    label.textContent = "24 / 30";
+  });
+  const after = await progress.boundingBox();
+  expect(after!.x).toBeCloseTo(before!.x, 1);
+  expect(after!.width).toBeCloseTo(before!.width, 1);
+  release();
+  await expect(progress).toBeHidden();
+  await expect(page.getByRole("button", { name: "Export…" })).toBeEnabled();
+});

@@ -555,6 +555,22 @@ export function GridScreen({
             </div>
           </ToolPopover>
         )}
+        {!!inputs.length && !ready && !error && (
+          <div className="grid-loading" role="status">
+            <progress
+              id="grid-loading-progress"
+              aria-label="Loading projections"
+              value={loaded}
+              max={inputs.length}
+            />
+            <label
+              htmlFor="grid-loading-progress"
+              style={{ minWidth: `${Math.max(2, String(inputs.length).length) * 2 + 3}ch` }}
+            >
+              {loaded} / {inputs.length}
+            </label>
+          </div>
+        )}
         <button
           className="grid-export-trigger"
           aria-expanded={exportOpen}
@@ -603,12 +619,6 @@ export function GridScreen({
         </p>
       )}
       {!signals.length && <p>Select at least one signal.</p>}
-      {!!inputs.length && !ready && !error && (
-        <p role="status">
-          Loaded {loaded} of {inputs.length} projections
-          {depth && fixed ? " · Fixed color scales pending" : ""}
-        </p>
-      )}
       {!!inputs.length && (
         <div
           className={depth ? "depth-grid" : "projection-grid"}
