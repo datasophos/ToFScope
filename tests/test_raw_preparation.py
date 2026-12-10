@@ -50,6 +50,45 @@ class RawPreparationTests(unittest.TestCase):
         self.assertEqual(self.s.jobs.jobs, {})
         self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), self.digest)
 
+    def test_vendor_raster_metadata_uses_column_count(self):
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs.update(NbrSegments=[2], NbrBlocks=[2], NbrMemories=[1], NbrCubes=[1])
+            f['FullSpectra'].attrs.update(MassCalibMode=[0], SampleInterval=[1e-9],
+                                          ClockPeriod=[6.25e-11])
+            f['FullSpectra'].attrs['MassCalibration a'] = [1.]
+            f['FullSpectra'].attrs['MassCalibration b'] = [0.]
+        self.assertEqual(self.preview().shape, (3, 1, 2, 2))
+
+    def test_allocated_zero_peak_maps_are_complete(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:] = 0
+        self.assertFalse(self.preview().requires_preparation)
+
+    def test_spare_frame_chunks_do_not_hide_missing_completed_chunks(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:2] = 0
+            maps[3] = 0
+        self.assertTrue(self.preview().incomplete_peak_data)
+
+    def test_incomplete_stored_maps_are_rebuilt_in_a_copy(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[0] = 0
+        preview = self.preview()
+        self.assertTrue(preview.requires_preparation)
+        self.assertTrue(preview.incomplete_peak_data)
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
+            self.assertEqual(f['PeakData/PeakData'].id.get_num_chunks(), 6)
+        with h5py.File(self.path, 'r') as f:
+            self.assertEqual(f['PeakData/PeakData'].id.get_num_chunks(), 2)
+
     def test_initial_inspection_retries_a_first_read_identity_change(self):
         from tofscope.storage import raw_preparation
         original = raw_preparation.h5py.File

@@ -81,7 +81,7 @@ def _has_vlen(dtype):
     return bool(dtype.fields and any(_has_vlen(dtype[name]) for name in dtype.names))
 
 
-def compact_copy(source, target, check, progress, reserve):
+def compact_copy(source, target, check, progress, reserve, *, skip_peak_data=False):
     """Copy live objects only, keeping original values, filters and aliases.
 
     Numerical datasets use HDF5 object copying with admitted chunk scratch.
@@ -91,6 +91,8 @@ def compact_copy(source, target, check, progress, reserve):
     seen = {h5py.h5o.get_info(source.id).addr: '/'}
     event_address = h5py.h5o.get_info(source['FullSpectra/EventList'].id).addr
     attributes = [(source.name, target.name)]
+    peak = source.get("PeakData/PeakData") if skip_peak_data else None
+    peak_address = h5py.h5o.get_info(peak.id).addr if peak is not None else None
 
     def group(src, dst):
         for key in src:
@@ -103,6 +105,8 @@ def compact_copy(source, target, check, progress, reserve):
                 raise ValueError('External HDF5 links cannot be copied.')  # noqa: TRY004
             item = src[key]
             address = h5py.h5o.get_info(item.id).addr
+            if address == peak_address:
+                continue
             if address in seen:
                 dst[key] = target[seen[address]]
                 continue

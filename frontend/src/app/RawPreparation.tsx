@@ -129,8 +129,11 @@ export function RawPreparation({
       >
         <h2>Prepare raw acquisition?</h2>
         <p>
-          <strong>{selection.name}</strong> has raw events but no integrated ion
-          maps. ToFScope will integrate its {channels} peak windows across{" "}
+          <strong>{selection.name}</strong>{" "}
+          {selection.preview.incomplete_peak_data
+            ? "has incomplete stored ion maps. Rebuild them from the raw events to recover the missing frames."
+            : "has raw events but no integrated ion maps."}{" "}
+          ToFScope will integrate its {channels} peak windows across{" "}
           {frames.toLocaleString()} completed frames ({x} × {y} pixels) and open
           a new copy. This can take several minutes.
         </p>

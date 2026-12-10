@@ -46,7 +46,7 @@ def canonical_intervals(intervals, axis_limits):
     return tuple(merged)
 
 
-def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals):
+def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None):
     """Count each raw event once when its calibrated mass belongs to the union."""
     # Compare exact stored bin values with user bounds without rounding those
     # bounds down to the file's (often float32) dtype.
@@ -57,7 +57,7 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
     if (
         not np.isfinite([clock_ratio, normalization]).all()
         or clock_ratio < 1
-        or int(clock_ratio) != clock_ratio
+        or (vendor is None and int(clock_ratio) != clock_ratio)
         or normalization <= 0
     ):
         raise ValueError("Invalid timing ratio or normalization.")
@@ -77,13 +77,16 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
         raw_samples = np.concatenate(list(cells)) if lengths.sum() else np.empty(0)
     if not lengths.sum():
         return np.zeros(events.shape, dtype=np.float32)
-    samples = raw_samples.astype(np.int64) // int(clock_ratio)
-    valid = (samples >= 0) & (samples < len(axis))
-    selected = np.zeros(len(samples), dtype=np.int32)
-    selected[valid] = included[samples[valid]]
-    counts = np.concatenate(([0], np.cumsum(selected, dtype=np.int64)))
-    per_cell = counts[offsets + lengths] - counts[offsets]
-    return (per_cell.reshape(events.shape) / normalization).astype(np.float32)
+    from tofscope.science.vendor_events import contributions
+
+    batch = EventBatch(raw_samples, offsets, lengths, events.shape)
+    pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor)
+    valid = (bins >= 0) & (bins < len(axis))
+    selected = valid.copy()
+    selected[valid] = included[bins[valid]]
+    counts = np.bincount(pixels[selected], weights=None if weights is None else weights[selected],
+                         minlength=len(lengths))
+    return (counts.reshape(events.shape) / (normalization if weights is None else 1)).astype(np.float32)
 
 
 @locked_read
@@ -131,6 +134,7 @@ def custom_peak_windows(
 def _integrate_frames(
     f, raw, nz, ny, nx, intervals, first, last, progress, cancel, reserve
 ):
+    from tofscope.science.vendor_events import EXTRA_SCRATCH_PER_WORD
     from tofscope.storage.bounded_events import admitted_events
     from tofscope.storage.explorer import integration_parameters
 
@@ -138,15 +142,17 @@ def _integrate_frames(
     windows = canonical_intervals(intervals, (float(axis.min()), float(axis.max())))
     if not 0 <= first <= last < nz or last >= raw.shape[0] or raw.shape[1:] != (ny, nx):
         raise ValueError("Requested frame range or raw spatial shape is invalid.")
-    ratio, normalization = integration_parameters(f)
+    params = integration_parameters(f, vendor=True)
     volume = np.empty((last - first + 1, ny, nx), dtype=np.float32)
     for i, z in enumerate(range(first, last + 1)):
         if cancel is not None and cancel():
             raise InterruptedError("Integration cancelled.")
         with admitted_events(raw, z, reserve) as events:
-            volume[i] = integrate_event_windows(
-                events, axis, ratio, normalization, windows
-            )
+            extra = events.samples.size * EXTRA_SCRATCH_PER_WORD if params.vendor else 0
+            with reserve(extra):
+                volume[i] = integrate_event_windows(
+                    events, axis, *params, windows, vendor=params.vendor
+                )
         if progress is not None:
             progress(i + 1, len(volume))
     return volume

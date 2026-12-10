@@ -58,7 +58,9 @@ test("raw opening requires confirmation, prepares a copy and opens working plots
   await page
     .getByRole("button", { name: "Close analysis 1", exact: true })
     .click();
-  await expect(page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab")).toHaveCount(0);
+  await expect(
+    page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab"),
+  ).toHaveCount(0);
 });
 
 test("preparation cancellation preserves the existing analysis", async ({
@@ -137,7 +139,9 @@ test("launching with a raw filename also asks before preparing", async ({
   await expect(
     page.getByRole("dialog", { name: "Prepare raw acquisition" }),
   ).toBeVisible();
-  await expect(page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab")).toHaveCount(0);
+  await expect(
+    page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab"),
+  ).toHaveCount(0);
 });
 
 test("missing calibration defaults are visible and explicitly accepted before preparation", async ({
@@ -218,5 +222,30 @@ test("a failed automatic open clearly preserves the prepared copy and can be ret
     .click();
   await expect(
     page.getByRole("tab", { name: "1 · raw_prepared.h5", exact: true }),
+  ).toBeVisible();
+});
+
+test("opening incomplete ion maps recommends rebuilding them from raw events", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({
+    "x-tofscope-user": `incomplete-${Date.now()}`,
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Open TOFexplorer (.h5) file" })
+    .click();
+  await page.getByRole("button", { name: "▸ nested", exact: true }).dblclick();
+  await page
+    .getByRole("button", { name: "◫ incomplete.h5", exact: true })
+    .dblclick();
+  const dialog = page.getByRole("dialog", { name: "Prepare raw acquisition" });
+  await expect(dialog).toContainText("has incomplete stored ion maps");
+  await expect(dialog).toContainText("Rebuild them from the raw events");
+  await dialog
+    .getByRole("button", { name: "Prepare and open", exact: true })
+    .click();
+  await expect(
+    page.getByRole("tab", { name: "1 · incomplete_prepared.h5", exact: true }),
   ).toBeVisible();
 });

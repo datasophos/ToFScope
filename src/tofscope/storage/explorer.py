@@ -1,8 +1,8 @@
 """Small, read-only Tofwerk data layer, independent of the notebook UI.
 
-Direct HDF5 access keeps the prototype's reads bounded to a channel or a raw
-depth slice. Raw reconstruction follows the TDC mapping and per-waveform /
-active-channel normalization used by RosettaSciIO's Tofwerk reader.
+Direct HDF5 access keeps reads bounded to a channel or a raw depth slice.
+Legacy timing defaults follow RosettaSciIO. Vendor calibration metadata
+enables decoding of packed timestamps and waveforms.
 """
 import re
 from functools import lru_cache
@@ -33,6 +33,10 @@ def inspect_file(path):
     with h5py.File(path, "r") as f:
         if "PeakData/PeakData" not in f:
             raise ValueError("This prototype requires a file containing PeakData/PeakData.")
+        from tofscope.storage.peak_coverage import incomplete_peak_data
+
+        if incomplete_peak_data(f):
+            raise ValueError("Stored ion maps are incomplete. Prepare a new copy from raw events.")
         data = f["PeakData/PeakData"]
         if data.ndim != 4:
             raise ValueError("Expected a (depth, y, x, peak) data array.")
@@ -80,9 +84,37 @@ def integrate_events(events, mass_axis, clock_ratio, normalization, low, high):
     return integrate_event_windows(events,mass_axis,clock_ratio,normalization,[(low,high)])
 
 
-def integration_parameters(f, *, reader_defaults=False):
+def integration_parameters(f, *, reader_defaults=False, vendor=False):
     fs = f['FullSpectra'].attrs
     root = f.attrs
+    if vendor:
+        from tofscope.science.vendor_events import EventParameters, VendorEvents
+
+        raw = f["FullSpectra/EventList"]
+        if scalar(raw.attrs.get("Compression", 0)) != 0:
+            raise ValueError("Compressed raw event lists are unsupported.")
+        calibration = ("MassCalibMode", "MassCalibration a", "MassCalibration b")
+        if any(key in fs for key in calibration):
+            if h5py.check_dtype(vlen=raw.dtype) != np.dtype("uint32"):
+                raise ValueError("Packed raw events require variable-length uint32 words.")
+            try:
+                mode, a, b = (scalar(fs[key]) for key in calibration)
+                interval = scalar(fs["SampleInterval"])
+                period = scalar(fs["ClockPeriod"])
+                factors = [scalar(root[key]) for key in
+                           ("NbrWaveforms", "NbrBlocks", "NbrMemories", "NbrCubes")]
+            except KeyError as exc:
+                raise ValueError("Raw vendor calibration or timing metadata is incomplete.") from exc
+            timing = f.get("TimingData")
+            seg_ilf = scalar(timing.attrs.get("SegIlf", 1)) if timing is not None else 1
+            if (mode != 0 or not np.isfinite([a, b, interval, period, seg_ilf, *factors]).all()
+                    or min(a, interval, period, seg_ilf, *factors) <= 0 or interval < period):
+                raise ValueError("Unsupported raw mass calibration or timing metadata.")
+            normalization = float(np.prod(factors, dtype=float) / seg_ilf)
+            ion = scalar(fs.get("Single Ion Signal", 0))
+            scale = interval * 1e9 / (ion * normalization) if np.isfinite(ion) and ion > 0 else None
+            return EventParameters(interval / period, normalization, VendorEvents(scale, a, b))
+        return EventParameters(*integration_parameters(f, reader_defaults=reader_defaults))
     if reader_defaults:
         fs = {key: fs[key] for key in ('SampleInterval', 'ClockPeriod') if key in fs}
         root = {key: root[key] for key in ('NbrWaveforms', 'Configuration File Contents') if key in root}

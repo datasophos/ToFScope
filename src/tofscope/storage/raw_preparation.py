@@ -12,10 +12,12 @@ import h5py
 import numpy as np
 
 from tofscope.science.raw_peaks import integrate_peak_table
+from tofscope.science.vendor_events import EXTRA_SCRATCH_PER_WORD
 from tofscope.storage.acquisitions import DatasetRef, SourceChanged
 from tofscope.storage.bounded_events import admitted_events
 from tofscope.storage.compact_copy import compact_copy
 from tofscope.storage.explorer import decode, integration_parameters, scalar
+from tofscope.storage.peak_coverage import incomplete_peak_data
 from tofscope.storage.saved_files import (
     COPY_BYTES,
     SavedFile,
@@ -33,6 +35,7 @@ class PreparationPreview:
     suggested_filename: str
     required_bytes: int
     assumptions: tuple[str, ...] = ()
+    incomplete_peak_data: bool = False
 
 
 def parameter_assumptions(f):
@@ -69,7 +72,9 @@ def raw_metadata(repository, owner, source, task_id):
         writes = int(write_count)
         if not 0 < writes <= raw.shape[0] or any(n <= 0 for n in raw.shape[1:]):
             raise ValueError('Completed frame count exceeds the raw event data.')
-        if int(scalar(f.attrs['NbrSegments'])) != raw.shape[1]:
+        params = integration_parameters(f, reader_defaults=True, vendor=True)
+        segment_extent = raw.shape[2] if params.vendor else raw.shape[1]
+        if scalar(f.attrs['NbrSegments']) != segment_extent:
             raise ValueError('Raw raster metadata does not match the event list.')
         estimate = table.size * (table.dtype.itemsize * 4 + 1024) + axis.size * 32 + 4096
         with repository.budget.reserve(owner, task_id, int(estimate)):
@@ -83,9 +88,8 @@ def raw_metadata(repository, owner, source, task_id):
             if (not finite or not valid_labels or not np.isfinite(windows).all()
                     or np.any(windows[:, 0] >= windows[:, 1]) or not np.isfinite(masses).all()):
                 raise ValueError('Raw peak windows and mass calibration must be finite.')
-            assumptions = parameter_assumptions(f)
-            ratio, normalization = integration_parameters(f, reader_defaults=True)
-            yield f, records, masses, windows, (writes, *raw.shape[1:], len(records)), ratio, normalization, assumptions
+            assumptions = parameter_assumptions(f) if params.vendor is None else ()
+            yield f, records, masses, windows, (writes, *raw.shape[1:], len(records)), params, assumptions
 
 
 def inspect_source(repository, owner, relative_path, location='acquisition'):
@@ -107,16 +111,17 @@ def _inspect_source_once(repository, owner, relative_path, location):
                         repository.identity(path), relative_path, location, path.name)
     with repository.access(owner, source), h5py.File(path, 'r') as handle:
         repository.validate_layout(handle)
-        if 'PeakData/PeakData' in handle:
+        incomplete = incomplete_peak_data(handle)
+        if 'PeakData/PeakData' in handle and not incomplete:
             shape = handle['PeakData/PeakData'].shape
             if len(shape) != 4:
                 raise ValueError('Invalid integrated acquisition layout.')
             return source, PreparationPreview(False, source.generation, shape, '', 0)
-    with raw_metadata(repository, owner, source, source.key) as (_, _, _, _, shape, _, _, assumptions):
+    with raw_metadata(repository, owner, source, source.key) as (_, _, _, _, shape, _, assumptions):
         # Admit a source copy and a worst-case frame, then check as compressed
         # output grows instead of reserving an entire uncompressed cube.
         needed = path.stat().st_size + int(np.prod(shape[1:])) * 8 + 64 * 1024**2
-        return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions)
+        return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions, incomplete)
 
 
 def prepare_copy(repository, files, owner, source, name, required_bytes, cancelled, progress, task_id):
@@ -138,8 +143,9 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                 os.close(descriptor)
                 with h5py.File(path, 'r') as src, h5py.File(temporary, 'w') as out:
                     compact_copy(src, out, check, progress,
-                                 lambda n: repository.budget.reserve(owner, task_id, n))
-            with raw_metadata(repository, owner, source, task_id) as (f, table, axis, windows, shape, ratio, normalization, assumptions):
+                                 lambda n: repository.budget.reserve(owner, task_id, n),
+                                 skip_peak_data=True)
+            with raw_metadata(repository, owner, source, task_id) as (f, table, axis, windows, shape, params, assumptions):
                 scratch = int(np.prod(shape[1:])) * 24 + 4096
                 digest = hashlib.sha256()
                 with repository.budget.reserve(owner, task_id, scratch), h5py.File(temporary, 'r+') as output:
@@ -158,17 +164,17 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                         compression='gzip', compression_opts=1, shuffle=False)
                     for z in range(shape[0]):
                         check()
-                        with reserve_disk(directory, int(np.prod(shape[1:])) * 8 + 64 * 1024**2), admitted_events(f['FullSpectra/EventList'], z, lambda n: repository.budget.reserve(owner, task_id, n)) as events, repository.budget.reserve(owner, task_id, events.samples.size * 48):
-                            values = integrate_peak_table(events, axis, ratio, normalization, windows)
+                        with reserve_disk(directory, int(np.prod(shape[1:])) * 8 + 64 * 1024**2), admitted_events(f['FullSpectra/EventList'], z, lambda n: repository.budget.reserve(owner, task_id, n)) as events, repository.budget.reserve(owner, task_id, events.samples.size * EXTRA_SCRATCH_PER_WORD):
+                            values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
                             data[z] = values
                             digest.update(values.tobytes())
                             del values
                         progress('Integrating peak channels', z + 1, shape[0])
                     output.attrs['NbrPeaks'] = shape[-1]
                     group = output.require_group('ToFScope/Preparation')
-                    group.attrs.update(schema_version=1, algorithm='inclusive-window-counts-v1',
+                    group.attrs.update(schema_version=1, algorithm='vendor-events-v1' if params.vendor else 'inclusive-window-counts-v1',
                         source_name=source.name, source_generation=source.generation,
-                        completed_frames=shape[0], clock_ratio=ratio, normalization=normalization,
+                        completed_frames=shape[0], clock_ratio=params.ratio, normalization=params.normalization,
                         sha256=digest.hexdigest())
                     group.attrs['assumptions'] = json.dumps(assumptions)
                     output.flush()

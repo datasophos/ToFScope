@@ -2122,6 +2122,11 @@
             "title": "Generation",
             "type": "string"
           },
+          "incomplete_peak_data": {
+            "default": false,
+            "title": "Incomplete Peak Data",
+            "type": "boolean"
+          },
           "required_bytes": {
             "title": "Required Bytes",
             "type": "integer"

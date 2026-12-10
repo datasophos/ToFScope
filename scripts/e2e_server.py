@@ -29,6 +29,14 @@ with tempfile.TemporaryDirectory(prefix="tofscope-e2e-") as d:
         del raw['PeakData/PeakData']
         del raw['FullSpectra'].attrs['ClockPeriod']
         del raw.attrs['Configuration File Contents']
+    incomplete_path = root / "nested" / "incomplete.h5"
+    make_acquisition(incomplete_path)
+    with h5py.File(incomplete_path, "r+") as source:
+        del source["PeakData/PeakData"]
+        maps = source["PeakData"].create_dataset(
+            "PeakData", (4, 1, 2, 2), chunks=(1, 1, 2, 1), dtype="float32"
+        )
+        maps[0] = 0
     settings = Settings(
         root,
         runtime_dir=root / "runtime",

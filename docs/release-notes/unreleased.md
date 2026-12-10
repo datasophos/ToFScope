@@ -1,0 +1,1 @@
+- ToFScope can now reconstruct ion maps, custom signals, and selected spectra from uncompressed waveform events as well as timestamp events. When stored ion maps appear incomplete, ToFScope recommends rebuilding them from raw events in a new copy.

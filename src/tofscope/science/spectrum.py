@@ -1,8 +1,11 @@
 """Full-resolution spectra reconstructed from selected raw event cells."""
 
+from contextlib import nullcontext
+
 import h5py
 import numpy as np
 
+from tofscope.science.vendor_events import EXTRA_SCRATCH_PER_WORD, contributions
 from tofscope.storage.bounded_events import admitted_events
 from tofscope.storage.dataset_io import locked_read
 from tofscope.storage.explorer import integration_parameters
@@ -30,18 +33,23 @@ def subvolume_spectrum(path, roi, frames, *, reserve, progress=None, cancel=None
         ):
             raise ValueError("Invalid raw event frame range.")
         axis = f["FullSpectra/MassAxis"]
-        ratio, normalization = integration_parameters(f)
+        params = integration_parameters(f, vendor=True)
         with reserve(axis.size * 32 + 4096):
-            counts = np.zeros(axis.size, dtype=np.int64)
+            counts = np.zeros(axis.size, dtype=np.float64)
             for z in range(first, last + 1):
                 if cancel and cancel():
                     raise InterruptedError("Spectrum calculation cancelled.")
                 with admitted_events(raw, z, reserve, roi=roi) as events:
-                    for offset, length in zip(events.offsets, events.lengths):
-                        samples = events.samples[offset : offset + length]
-                        valid = samples[(samples >= 0) & (samples < axis.size * ratio)]
-                        bins = valid.astype(np.int64) // ratio
-                        np.add.at(counts, bins, 1)
+                    extra = (reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD)
+                             if params.vendor else nullcontext())
+                    with extra:
+                        pixels, bins, weights = contributions(events, *params, params.vendor)
+                        valid = (bins >= 0) & (bins < axis.size)
+                        counts += np.bincount(
+                            bins[valid], weights=None if weights is None else weights[valid],
+                            minlength=axis.size,
+                        ) / (params.normalization if weights is None else 1)
+                        del pixels, bins, weights, valid
                 if progress:
                     progress(z - first + 1, last - first + 1)
-            return counts.astype(np.float64) / normalization
+            return counts
