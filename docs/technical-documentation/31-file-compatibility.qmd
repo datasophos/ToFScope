@@ -6,9 +6,22 @@ title: "File compatibility and limitations"
 
 ToFScope reads acquisitions from the *TOFWERK* *TOFexplorer*[^trademark] software in the HDF5 (`.h5`) format.
 These files may contain stored ion maps or raw events, depending on the analysis history in the vendor software.
-For raw files without ion maps, the [preparation](../using-tofscope/15-raw-preparation.qmd) process creates
+For files with raw events and missing or incomplete ion maps, the [preparation](../using-tofscope/15-raw-preparation.qmd) process creates
 a new copy with integrated peak data while retaining raw events and metadata.
 If the file has missing timing or channel metadata, it requires explicit acknowledgment of reconstruction assumptions.
+
+## Tested acquisition hardware
+
+ToFScope has been tested with TOFexplorer HDF5 acquisitions from the following data acquisition hardware.
+
+| Data acquisition hardware | Raw event format tested |
+| --- | --- |
+| SP Devices ADQ12AC-2C-USB | Digitized waveforms with floating-point amplitudes |
+| Cronologic xTDC4 | Individual detection timestamps |
+
+Raw reconstruction uses the uncompressed event list stored by TOFexplorer and the acquisition's timing and
+calibration metadata. These tests cover files produced by the listed hardware. Direct instrument control and
+compressed raw event lists are outside the supported workflow.
 
 ## Saving files with ToFScope
 
