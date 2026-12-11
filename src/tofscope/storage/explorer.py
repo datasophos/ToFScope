@@ -113,7 +113,7 @@ def integration_parameters(f, *, reader_defaults=False, vendor=False):
             return EventParameters(interval / period, normalization, VendorEvents(scale, a, b))
         return EventParameters(
             *integration_parameters(f, reader_defaults=reader_defaults),
-            partial_vendor_calibration=any(key in fs for key in (*calibration, "Single Ion Signal")),
+            detect_uncalibrated_waveforms=True,
         )
     if reader_defaults:
         fs = {key: fs[key] for key in ('SampleInterval', 'ClockPeriod') if key in fs}

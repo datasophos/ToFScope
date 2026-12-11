@@ -239,7 +239,9 @@ test("opening incomplete ion maps recommends rebuilding them from raw events", a
   await page
     .getByRole("button", { name: "◫ incomplete.h5", exact: true })
     .dblclick();
-  const dialog = page.getByRole("dialog", { name: "Prepare raw acquisition" });
+  const dialog = page.getByRole("dialog", {
+    name: "Stored ion maps may be incomplete",
+  });
   await expect(dialog).toContainText("stored ion maps that may be incomplete");
   await expect(
     dialog.getByRole("button", { name: "Open stored maps" }),

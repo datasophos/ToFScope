@@ -130,9 +130,9 @@ export function RawPreparation({
         role="dialog"
         aria-modal="true"
         aria-label={
-          canPrepare
-            ? "Prepare raw acquisition"
-            : "Stored ion maps may be incomplete"
+          selection.preview.incomplete_peak_data
+            ? "Stored ion maps may be incomplete"
+            : "Prepare raw acquisition"
         }
         ref={dialog}
         onKeyDown={keys}

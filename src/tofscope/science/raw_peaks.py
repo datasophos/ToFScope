@@ -5,7 +5,7 @@ from tofscope.science.integration import EventBatch
 from tofscope.science.vendor_events import contributions
 
 
-def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows, *, vendor=None, partial_vendor_calibration=False):
+def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows, *, vendor=None, detect_uncalibrated_waveforms=False):
     """Count every event in each inclusive window, preserving overlaps and order.
 
     Disjoint windows are grouped so ordinary nominal tables take one or two
@@ -31,7 +31,7 @@ def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows,
         return np.zeros(output_shape, dtype=np.float32)
     batch = EventBatch(raw, offsets, lengths, events.shape)
     pixels, samples, weights = contributions(batch, clock_ratio, normalization, vendor,
-                                         partial_vendor_calibration=partial_vendor_calibration)
+                                         detect_uncalibrated_waveforms=detect_uncalibrated_waveforms)
     valid = (samples >= 0) & (samples < len(axis))
     masses = axis[samples[valid]] if vendor is None else samples[valid]
     pixels = pixels[valid]

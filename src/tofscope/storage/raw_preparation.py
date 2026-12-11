@@ -203,7 +203,7 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                                 with reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD):
                                     values = integrate_peak_table(
                                         events, axis, *params, windows, vendor=params.vendor,
-                                        partial_vendor_calibration=params.partial_vendor_calibration,
+                                        detect_uncalibrated_waveforms=params.detect_uncalibrated_waveforms,
                                     )
                                     _write_peak_frame(data, z, values)
                                     digest.update(values)

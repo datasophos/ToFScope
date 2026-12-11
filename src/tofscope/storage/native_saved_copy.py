@@ -3,7 +3,6 @@ import json
 from dataclasses import replace
 from math import prod
 
-import h5py
 import numpy as np
 
 from tofscope.science.signals import SignalRecipe

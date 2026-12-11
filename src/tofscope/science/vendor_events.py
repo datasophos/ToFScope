@@ -31,13 +31,13 @@ class EventParameters:
     ratio: float
     normalization: float
     vendor: VendorEvents | None = None
-    partial_vendor_calibration: bool = False
+    detect_uncalibrated_waveforms: bool = False
 
     def __iter__(self):
         return iter((self.ratio, self.normalization))
 
 
-def contributions(events, ratio, normalization, vendor, *, partial_vendor_calibration=False):
+def contributions(events, ratio, normalization, vendor, *, detect_uncalibrated_waveforms=False):
     """Return pixel, bin and intensity arrays for an admitted event batch."""
     words = events.samples
     lengths = events.lengths
@@ -46,7 +46,7 @@ def contributions(events, ratio, normalization, vendor, *, partial_vendor_calibr
         positions = (np.repeat(events.offsets - np.cumsum(lengths) + lengths, lengths)
                      + np.arange(lengths.sum()))
         samples = words[positions].astype(np.int64)
-        if partial_vendor_calibration and words.dtype == np.uint32:
+        if detect_uncalibrated_waveforms and words.dtype == np.uint32:
             for index in np.flatnonzero(samples > 0xffffff):
                 start = positions[index] + 1
                 stop = start + (samples[index] >> 24)

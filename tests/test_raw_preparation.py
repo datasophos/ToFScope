@@ -114,7 +114,6 @@ class RawPreparationTests(unittest.TestCase):
 
         with h5py.File(self.path, 'r+') as f:
             fs = f['FullSpectra']
-            fs.attrs['MassCalibMode'] = 0
             fs['EventList'][0, 0, 0] = np.r_[
                 np.uint32((1 << 24) | 4), np.array([8.0], dtype='float32').view('uint32')
             ]
@@ -153,8 +152,9 @@ class RawPreparationTests(unittest.TestCase):
         window = (3.0, 3.9)
         with h5py.File(self.path, 'r+') as f:
             f.attrs.update(NbrSegments=2, NbrWaveforms=2, NbrBlocks=1, NbrMemories=1, NbrCubes=1)
+            f["TimingData"].attrs["SegIlf"] = 2
             fs = f['FullSpectra']
-            fs.attrs.update(MassCalibMode=0, SampleInterval=1e-9, ClockPeriod=5e-10)
+            fs.attrs.update(MassCalibMode=0, SampleInterval=2e-9, ClockPeriod=1e-9)
             fs.attrs['MassCalibration a'] = 1.0
             fs.attrs['MassCalibration b'] = 0.0
             fs.attrs['Single Ion Signal'] = 2.0
@@ -171,12 +171,14 @@ class RawPreparationTests(unittest.TestCase):
         self.assertEqual(done.status, 'succeeded', done.safe_error)
         target = self.s.saves.files.path('a', done.saved_file.id)
         with h5py.File(target, 'r') as f:
-            self.assertEqual(f['PeakData/PeakData'][0, 0, 0, 0], 2)
+            self.assertEqual(f['PeakData/PeakData'][0, 0, 0, 0], 8)
         signals = custom_peak_windows(target, [window], 0, 0)
-        self.assertEqual(signals[0, 0, 0], 2)
+        self.assertEqual(signals[0, 0, 0], 0)
+        inclusive = custom_peak_windows(target, [(3.9, 4.0)], 0, 0)
+        self.assertEqual(inclusive[0, 0, 0], 8)
         spectrum = subvolume_spectrum(target, (0, 0, 0, 0), (0, 0),
                                       reserve=lambda size: nullcontext())
-        np.testing.assert_array_equal(spectrum, [0, 0, 2, 0, 0, 0])
+        np.testing.assert_array_equal(spectrum, [0, 0, 8, 0, 0, 0])
 
     def test_allocated_zero_peak_maps_are_complete(self):
         with h5py.File(self.path, 'r+') as f:
@@ -202,10 +204,12 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.path, 'r+') as f:
             f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
                                          chunks=(1, 1, 2, 1), dtype='float32')
-        with patch.object(self.s.repository.budget, 'reserve',
-                          side_effect=CapacityError('Please retry')):
-            with self.assertRaisesRegex(CapacityError, 'Please retry'):
-                self.preview()
+        with (
+            patch.object(self.s.repository.budget, 'reserve',
+                         side_effect=CapacityError('Please retry')),
+            self.assertRaisesRegex(CapacityError, 'Please retry'),
+        ):
+            self.preview()
 
     def test_missing_spare_chunks_do_not_trigger_reconstruction(self):
         with h5py.File(self.path, 'r+') as f:

@@ -185,8 +185,8 @@ counts by the number of acquisition waveforms times the number of active recordi
 For vendor-calibrated data, ToFScope rounds timestamps and waveform start times to the nearest sample bin. Subsequent
 waveform samples contribute to consecutive bins. ToFScope scales their amplitudes using the single-ion signal and sample
 interval. It normalizes both timestamp counts and waveform intensities using the acquisition settings for waveforms, blocks,
-memories, cubes, and segment timing. Custom signals and prepared ion maps use the same nearest-bin rounding for vendor
-mass-window limits.
+memories, cubes, and segment timing. Prepared ion maps use nearest-bin rounding for vendor mass-window limits.
+Custom signals compare the stored mass of each decoded bin with the exact interval you selected.
 
 Both spectrum calculations exclude contributions outside the mass axis and sum the selected pixels and frames without
 averaging by area or frame count. The acquisition-wide spectrum is the vendor-provided sum and may use different processing.

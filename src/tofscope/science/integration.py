@@ -46,7 +46,7 @@ def canonical_intervals(intervals, axis_limits):
     return tuple(merged)
 
 
-def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None, partial_vendor_calibration=False):
+def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None, detect_uncalibrated_waveforms=False):
     """Sum each raw contribution once over the union of selected mass windows."""
     # Compare exact stored bin values with user bounds without rounding those
     # bounds down to the file's (often float32) dtype.
@@ -62,12 +62,8 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
     ):
         raise ValueError("Invalid timing ratio or normalization.")
     included = np.zeros(len(axis), dtype=bool)
-    coordinates = axis
-    if vendor is not None:
-        coordinates = np.arange(len(axis))
-        windows = vendor.peak_bins(np.asarray(windows))
     for low, high in windows:
-        included |= (coordinates >= low) & (coordinates <= high)
+        included |= (axis >= low) & (axis <= high)
     if isinstance(events, EventBatch):
         lengths = events.lengths
         offsets = events.offsets
@@ -85,7 +81,7 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
 
     batch = EventBatch(raw_samples, offsets, lengths, events.shape)
     pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor,
-                                         partial_vendor_calibration=partial_vendor_calibration)
+                                         detect_uncalibrated_waveforms=detect_uncalibrated_waveforms)
     valid = (bins >= 0) & (bins < len(axis))
     selected = valid.copy()
     selected[valid] = included[bins[valid]]
@@ -157,7 +153,7 @@ def _integrate_frames(
             with reserve(extra):
                 volume[i] = integrate_event_windows(
                     events, axis, *params, windows, vendor=params.vendor,
-                    partial_vendor_calibration=params.partial_vendor_calibration,
+                    detect_uncalibrated_waveforms=params.detect_uncalibrated_waveforms,
                 )
         if progress is not None:
             progress(i + 1, len(volume))
