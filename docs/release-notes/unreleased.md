@@ -1,2 +1,4 @@
 - ToFScope can now reconstruct ion maps, custom signals, and selected spectra from uncompressed waveform events as well as timestamp events. When stored ion maps appear incomplete, ToFScope recommends rebuilding them from raw events in a new copy.
 - ToFScope can now print a one-time browser link with `--print-url`, so you can open the service in your chosen browser or private window.
+- Raw acquisition preparation is faster for large SIMS frames. ToFScope reuses peak window lookups, reduces temporary allocations during waveform integration, and writes large ion maps one channel at a time.
+- Preparing an acquisition now copies and integrates raw events in a single pass, so each frame is read only once.

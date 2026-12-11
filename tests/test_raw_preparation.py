@@ -181,6 +181,29 @@ class RawPreparationTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), self.digest)
         self.assertEqual(self.s.cache.budget.users.get('a', 0), 0)
 
+    def test_preparation_reads_each_raw_frame_once_and_preserves_spare_events(self):
+        from tofscope.storage import bounded_events, raw_preparation
+
+        original = bounded_events.admitted_events
+        frames = []
+
+        def track(dataset, frame, reserve):
+            frames.append(frame)
+            return original(dataset, frame, reserve)
+
+        with patch.object(raw_preparation, 'admitted_events', side_effect=track):
+            done = self.s.jobs.wait('a', self.submit().id, 5)
+
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        self.assertEqual(frames, [0, 1, 2, 3])
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as output, h5py.File(self.path, 'r') as source:
+            self.assertEqual(output['PeakData/PeakData'].shape[0], 3)
+            for cell in np.ndindex(source['FullSpectra/EventList'].shape):
+                np.testing.assert_array_equal(
+                    output['FullSpectra/EventList'][cell], source['FullSpectra/EventList'][cell]
+                )
+
     def test_source_changes_and_name_collisions_are_rejected(self):
         p = self.preview()
         with h5py.File(self.path, 'r+') as f: f.attrs['changed'] = True
@@ -386,15 +409,15 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
             self.assertEqual(f.attrs['notes'], 'Platinum α — measurement')
 
-    def test_cancellation_during_compact_copy_leaves_no_result(self):
-        from tofscope.storage import compact_copy
-        original = compact_copy.write_events
+    def test_cancellation_during_raw_copy_leaves_no_result(self):
+        from tofscope.storage import raw_preparation
+        original = raw_preparation.write_events
         entered, release = Event(), Event()
         self.addCleanup(release.set)
         def pause(*args, **kwargs):
             entered.set(); release.wait(3)
             return original(*args, **kwargs)
-        with patch.object(compact_copy, 'write_events', side_effect=pause):
+        with patch.object(raw_preparation, 'write_events', side_effect=pause):
             job = self.submit()
             self.assertTrue(entered.wait(2))
             self.s.jobs.cancel('a', job.id)

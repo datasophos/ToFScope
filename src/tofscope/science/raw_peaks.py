@@ -26,9 +26,9 @@ def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows,
         lengths = np.fromiter((len(cell) for cell in cells), dtype=np.int64, count=len(cells))
         offsets = np.concatenate(([0], np.cumsum(lengths[:-1])))
         raw = np.concatenate(list(cells)) if lengths.sum() else np.empty(0, dtype='uint32')
-    result = np.zeros((len(lengths), len(bounds)), dtype=np.float32)
+    output_shape = (*events.shape, len(bounds))
     if not lengths.sum():
-        return result.reshape((*events.shape, len(bounds)))
+        return np.zeros(output_shape, dtype=np.float32)
     batch = EventBatch(raw, offsets, lengths, events.shape)
     pixels, samples, weights = contributions(batch, clock_ratio, normalization, vendor)
     valid = (samples >= 0) & (samples < len(axis))
@@ -38,6 +38,8 @@ def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows,
         weights = weights[valid]
     if vendor is not None:
         bounds = vendor.peak_bins(bounds)
+    result = np.zeros((len(lengths), len(bounds)),
+                      dtype=np.float32 if weights is None else np.float64)
     groups = []
     for index in np.argsort(bounds[:, 0], kind='stable'):
         for group in groups:
@@ -46,11 +48,29 @@ def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows,
                 break
         else:
             groups.append([index])
+    # Vendor windows use integer sample bins. Resolve membership once per
+    # axis bin instead of searching the same windows for every contribution.
+    lookup_axis = np.arange(len(axis)) if vendor is not None else None
     for group in groups:
         subset = bounds[group]
-        bins = np.searchsorted(subset[:, 0], masses, side='right') - 1
-        selected = (bins >= 0) & (masses <= subset[np.maximum(0, bins), 1])
-        counts = np.bincount(pixels[selected] * len(group) + bins[selected], weights=None if weights is None else weights[selected],
-                             minlength=len(lengths) * len(group))
-        result[:, group] = counts.reshape(len(lengths), len(group)) / (normalization if weights is None else 1)
-    return result.reshape((*events.shape, len(bounds)))
+        if lookup_axis is not None and len(masses) > len(lookup_axis):
+            lookup = np.searchsorted(subset[:, 0], lookup_axis, side='right') - 1
+            outside = (lookup < 0) | (lookup_axis > subset[np.maximum(0, lookup), 1])
+            lookup[outside] = -1
+            bins = lookup[masses]
+            selected = bins >= 0
+        else:
+            bins = np.searchsorted(subset[:, 0], masses, side='right') - 1
+            selected = (bins >= 0) & (masses <= subset[np.maximum(0, bins), 1])
+        if weights is not None:
+            # Most pixel/peak pairs are empty. Accumulate the selected
+            # contributions directly, preserving their order and precision.
+            channels = np.asarray(group)[bins[selected]]
+            np.add.at(result, (pixels[selected], channels), weights[selected])
+        else:
+            counts = np.bincount(
+                pixels[selected] * len(group) + bins[selected],
+                minlength=len(lengths) * len(group),
+            )
+            result[:, group] = counts.reshape(len(lengths), len(group)) / normalization
+    return result.astype(np.float32, copy=False).reshape(output_shape)

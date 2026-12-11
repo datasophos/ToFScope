@@ -53,6 +53,17 @@ class VendorEventTests(unittest.TestCase):
                 result = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
                 np.testing.assert_allclose(result.ravel(), [.25, 0] if timestamp_only else [.5, .5])
 
+    def test_peak_lookup_preserves_overlapping_inclusive_windows(self):
+        from tofscope.science.vendor_events import VendorEvents
+
+        samples = np.tile(np.array([2, 3, 3, 4], dtype="uint32"), 20)
+        events = EventBatch(samples, np.arange(0, 80, 4), np.full(20, 4), (4, 5))
+        peaks = integrate_peak_table(
+            events, np.arange(6)**2, 1, 2, [(4, 9), (9, 16)],
+            vendor=VendorEvents(None, 1, 0),
+        )
+        np.testing.assert_array_equal(peaks, np.full((4, 5, 2), 1.5))
+
     def test_waveform_cannot_consume_words_from_the_next_pixel(self):
         from tofscope.science.vendor_events import VendorEvents
 

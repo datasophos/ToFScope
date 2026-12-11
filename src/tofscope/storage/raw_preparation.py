@@ -14,7 +14,7 @@ import numpy as np
 from tofscope.science.raw_peaks import integrate_peak_table
 from tofscope.science.vendor_events import EXTRA_SCRATCH_PER_WORD
 from tofscope.storage.acquisitions import DatasetRef, SourceChanged
-from tofscope.storage.bounded_events import admitted_events
+from tofscope.storage.bounded_events import admitted_events, write_events
 from tofscope.storage.compact_copy import compact_copy
 from tofscope.storage.explorer import decode, integration_parameters, scalar
 from tofscope.storage.peak_coverage import incomplete_peak_data
@@ -124,6 +124,16 @@ def _inspect_source_once(repository, owner, relative_path, location):
         return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions, incomplete)
 
 
+def _write_peak_frame(dataset, frame, values):
+    # Large frames are stored in one HDF5 chunk per ion channel. Passing
+    # contiguous planes avoids strided transfers through the HDF5 chunk cache.
+    if values.nbytes >= 32 * 1024**2:
+        for channel in range(values.shape[-1]):
+            dataset[frame, :, :, channel] = np.ascontiguousarray(values[:, :, channel])
+    else:
+        dataset[frame] = values
+
+
 def prepare_copy(repository, files, owner, source, name, required_bytes, cancelled, progress, task_id):
     name = filename(name)
     directory = files.owner_root(owner)
@@ -162,14 +172,26 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                     data = output['PeakData'].create_dataset('PeakData', shape=shape, dtype='float32',
                         chunks=(1, shape[1], shape[2], 1),
                         compression='gzip', compression_opts=1, shuffle=False)
-                    for z in range(shape[0]):
+                    raw = f['FullSpectra/EventList']
+                    target_raw = output['FullSpectra/EventList']
+                    def reserve(size):
+                        return repository.budget.reserve(owner, task_id, size)
+
+                    frame_disk = int(np.prod(shape[1:])) * 8 + 64 * 1024**2
+                    for z in range(raw.shape[0]):
                         check()
-                        with reserve_disk(directory, int(np.prod(shape[1:])) * 8 + 64 * 1024**2), admitted_events(f['FullSpectra/EventList'], z, lambda n: repository.budget.reserve(owner, task_id, n)) as events, repository.budget.reserve(owner, task_id, events.samples.size * EXTRA_SCRATCH_PER_WORD):
-                            values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
-                            data[z] = values
-                            digest.update(values.tobytes())
-                            del values
-                        progress('Integrating peak channels', z + 1, shape[0])
+                        with admitted_events(raw, z, reserve) as events:
+                            raw_disk = events.samples.nbytes + events.lengths.size * 32
+                            with reserve_disk(directory, frame_disk + raw_disk):
+                                write_events(target_raw, z, events, reserve)
+                                if z < shape[0]:
+                                    check()
+                                    with reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD):
+                                        values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
+                                        _write_peak_frame(data, z, values)
+                                        digest.update(values)
+                                        del values
+                        progress('Copying and integrating raw events', z + 1, raw.shape[0])
                     output.attrs['NbrPeaks'] = shape[-1]
                     group = output.require_group('ToFScope/Preparation')
                     group.attrs.update(schema_version=1, algorithm='vendor-events-v1' if params.vendor else 'inclusive-window-counts-v1',
@@ -183,7 +205,7 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                     verified = hashlib.sha256()
                     for z in range(shape[0]):
                         check()
-                        verified.update(output['PeakData/PeakData'][z].tobytes())
+                        verified.update(output['PeakData/PeakData'][z])
                         progress('Verifying integrated data', z + 1, shape[0])
                     if verified.hexdigest() != digest.hexdigest() or not np.array_equal(output['PeakData/PeakTable'][:], table):
                         raise ValueError('Prepared peak data verification failed.')

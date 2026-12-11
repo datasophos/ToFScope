@@ -4,7 +4,6 @@ from contextlib import ExitStack
 import h5py
 import numpy as np
 
-from tofscope.storage.bounded_events import admitted_events, write_events
 from tofscope.storage.saved_files import COPY_BYTES
 
 # Attributes are metadata, not unbounded acquisition payloads. HDF5 attribute
@@ -82,11 +81,11 @@ def _has_vlen(dtype):
 
 
 def compact_copy(source, target, check, progress, reserve, *, skip_peak_data=False):
-    """Copy live objects only, keeping original values, filters and aliases.
+    """Copy live objects and create an empty destination for the raw events.
 
     Numerical datasets use HDF5 object copying with admitted chunk scratch.
-    Raw VLEN events use our bounded allocator one frame at a time. No acquisition
-    data is re-integrated by this operation and no deleted file space is copied.
+    The caller supplies the raw event payload after the structure and metadata
+    exist. Deleted file space is excluded.
     """
     seen = {h5py.h5o.get_info(source.id).addr: '/'}
     event_address = h5py.h5o.get_info(source['FullSpectra/EventList'].id).addr
@@ -129,11 +128,6 @@ def compact_copy(source, target, check, progress, reserve, *, skip_peak_data=Fal
                     properties = item.id.get_create_plist(); stack.callback(properties.close)
                     copied = h5py.Dataset(h5py.h5d.create(dst.id, key.encode(), datatype, space, dcpl=properties))
                 attributes.append((item.name, copied.name))
-                for z in range(item.shape[0]):
-                    check()
-                    with admitted_events(item, z, reserve) as events:
-                        write_events(copied, z, events, reserve)
-                    progress('Copying raw events', z + 1, item.shape[0])
             else:
                 chunk_bytes = int(np.prod(item.chunks)) * item.dtype.itemsize if item.chunks else min(item.size * item.dtype.itemsize, COPY_BYTES)
                 with reserve(int(chunk_bytes) * 3 + 4096):
