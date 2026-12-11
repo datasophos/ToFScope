@@ -13,6 +13,39 @@ from tofscope.config import load_settings
 
 
 class CLITests(unittest.TestCase):
+    def test_print_url_starts_service_without_opening_browser(self):
+        with tempfile.TemporaryDirectory() as d, socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+            probe.close()
+            runtime = Path(d) / "runtime"
+            output = io.StringIO()
+
+            def serve(*, sockets):
+                credential = json.loads((runtime / "launch.json").read_text())
+                self.assertIn(
+                    credential["url"] + "/#bootstrap=" + credential["secret"],
+                    output.getvalue(),
+                )
+
+            with (
+                patch("tofscope.cli.asset_status"),
+                patch("tofscope.cli.create_app"),
+                patch("tofscope.cli.uvicorn.Config"),
+                patch("tofscope.cli.uvicorn.Server") as server,
+                patch("tofscope.cli.webbrowser.open") as browser,
+                redirect_stdout(output),
+            ):
+                server.return_value.run.side_effect = serve
+                self.assertEqual(
+                    main([
+                        "--data-root", d, "--runtime-dir", str(runtime),
+                        "--port", str(port), "--print-url",
+                    ]),
+                    0,
+                )
+                browser.assert_not_called()
+
     def test_service_starts_without_fchmod(self):
         from tofscope.cli import run_service
         from tofscope.config import Settings

@@ -49,7 +49,7 @@ def open_after_ready(url, secret, stop):
         stop.wait(0.1)
 
 
-def run_service(settings, browser=False, shutdown_event=None):
+def run_service(settings, browser=False, shutdown_event=None, print_url=False):
     asset_status()
     secret = secrets.token_urlsafe(32)
     url = settings.public_origin or f"http://{settings.host}:{settings.port}"
@@ -83,6 +83,8 @@ def run_service(settings, browser=False, shutdown_event=None):
             f"ToFScope Explore {__version__}: {url} (original acquisitions read only)",
             flush=True,
         )
+        if print_url:
+            print(f"One-time browser link (keep private): {url}/#bootstrap={secret}", flush=True)
         server = uvicorn.Server(
             uvicorn.Config(
                 create_app(settings, bootstrap_secret=secret),
@@ -128,12 +130,18 @@ def main(argv=None):
     p.add_argument("--mode", choices=["local", "proxy"])
     p.add_argument("--no-browser", action="store_true")
     p.add_argument(
+        "--print-url", action="store_true",
+        help="Print a private one-time browser link instead of opening a browser",
+    )
+    p.add_argument(
         "--json", action="store_true", help="Print the doctor report as JSON"
     )
     p.add_argument("--version", action="version", version=__version__)
     a = p.parse_args(argv)
     if a.json and a.command != "doctor":
         p.error("--json is only available with doctor")
+    if a.print_url and a.command not in (None, "serve"):
+        p.error("--print-url is only available when starting the service")
     try:
         settings, config_files = load_settings_with_sources(
             a.config,
@@ -150,6 +158,8 @@ def main(argv=None):
                 )
             },
         )
+        if a.print_url and settings.mode != "local":
+            raise ValueError("--print-url is only available in local mode.")
         if a.command == "doctor":
             assets = asset_status()
             if a.json:
@@ -182,7 +192,11 @@ def main(argv=None):
             (argv if argv is not None else sys.argv[1:])
             and (argv if argv is not None else sys.argv[1:])[0] == "serve"
         )
-        run_service(settings, browser=not a.no_browser and not explicit_serve)
+        run_service(
+            settings,
+            browser=not a.no_browser and not explicit_serve and not a.print_url,
+            print_url=a.print_url,
+        )
         return 0
     except (ValueError, TypeError, OSError) as exc:
         print(f"ToFScope: {exc}", file=sys.stderr)
