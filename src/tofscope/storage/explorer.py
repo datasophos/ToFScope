@@ -94,7 +94,8 @@ def integration_parameters(f, *, reader_defaults=False, vendor=False):
         if scalar(raw.attrs.get("Compression", 0)) != 0:
             raise ValueError("Compressed raw event lists are unsupported.")
         calibration = ("MassCalibMode", "MassCalibration a", "MassCalibration b")
-        if any(key in fs for key in calibration):
+        # Legacy timestamp files can carry individual calibration attributes.
+        if all(key in fs for key in calibration):
             if h5py.check_dtype(vlen=raw.dtype) != np.dtype("uint32"):
                 raise ValueError("Packed raw events require variable-length uint32 words.")
             try:

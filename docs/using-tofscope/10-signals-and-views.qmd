@@ -178,7 +178,18 @@ Select a region on the ion map and a frame or frame range under **Viewing depths
 
 Use the mass spectrum **CSV** button to download the displayed total sum or ROI spectrum. The file begins with metadata rows prefixed by `#`, followed by a blank row and the `m/z,intensity` table. The metadata identifies the acquisition, export time in UTC, and spectrum type. For an ROI spectrum, it also records the pixel and frame bounds used in the calculation, even if your current selection has since changed. When importing the file, skip the metadata and blank rows to read the numerical table. The export includes every original mass bin regardless of plot zoom or log scale.
 
-The calculation reads the selected pixels and inclusive frame range from the raw event list. Each nonnegative event timestamp is divided by the integer sample-to-clock ratio and rounded down to its original mass-axis bin; timestamps outside the axis are excluded. Counts are summed across selected pixels and frames, then divided by the number of acquisition waveforms times the number of active recording channels. There is no averaging by ROI area or number of frames. The acquisition-wide spectrum is the vendor-provided sum and may use different processing.
+The calculation reads the selected pixels and inclusive frame range from the raw event list. With legacy timestamp data,
+ToFScope divides each timestamp by the integer sample-to-clock ratio and rounds down to its mass-axis bin. It divides the
+counts by the number of acquisition waveforms times the number of active recording channels.
+
+For vendor-calibrated data, ToFScope rounds timestamps and waveform start times to the nearest sample bin. Subsequent
+waveform samples contribute to consecutive bins. ToFScope scales their amplitudes using the single-ion signal and sample
+interval. It normalizes both timestamp counts and waveform intensities using the acquisition settings for waveforms, blocks,
+memories, cubes, and segment timing. Custom signals and prepared ion maps use the same nearest-bin rounding for vendor
+mass-window limits.
+
+Both spectrum calculations exclude contributions outside the mass axis and sum the selected pixels and frames without
+averaging by area or frame count. The acquisition-wide spectrum is the vendor-provided sum and may use different processing.
 
 
 ### Using plot controls

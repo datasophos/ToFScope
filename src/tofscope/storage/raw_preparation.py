@@ -146,69 +146,72 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
             raise InterruptedError('Preparation cancelled.')
         repository.assert_current(owner, source)
     try:
-        with repository.access(owner, source) as path:
+        with raw_metadata(repository, owner, source, task_id) as (f, table, axis, windows, shape, params, assumptions):
+            def create_peak_data(group, key):
+                group.create_dataset(
+                    key, shape=shape, dtype='float32', chunks=(1, shape[1], shape[2], 1),
+                    compression='gzip', compression_opts=1, shuffle=False,
+                )
+
             check()
             with reserve_disk(directory, required_bytes), repository.budget.reserve(owner, task_id, COPY_BYTES):
                 descriptor = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
                 os.close(descriptor)
-                with h5py.File(path, 'r') as src, h5py.File(temporary, 'w') as out:
-                    compact_copy(src, out, check, progress,
+                with h5py.File(temporary, 'w') as out:
+                    compact_copy(f, out, check, progress,
                                  lambda n: repository.budget.reserve(owner, task_id, n),
-                                 skip_peak_data=True)
-            with raw_metadata(repository, owner, source, task_id) as (f, table, axis, windows, shape, params, assumptions):
-                scratch = int(np.prod(shape[1:])) * 24 + 4096
-                digest = hashlib.sha256()
-                with repository.budget.reserve(owner, task_id, scratch), h5py.File(temporary, 'r+') as output:
-                    if assumptions:
-                        fs = output['FullSpectra'].attrs
-                        if 'ClockPeriod' not in fs:
-                            fs['SampleInterval'] = fs.get('SampleInterval', 1.)
-                            fs['ClockPeriod'] = fs['SampleInterval']
-                        if 'NbrWaveforms' not in output.attrs:
-                            output.attrs['NbrWaveforms'] = 1
-                        config = decode(output.attrs.get('Configuration File Contents', b''))
-                        if not re.findall(r'Ch\d+Record\s*=\s*(\d+)', config):
-                            output.attrs['Configuration File Contents'] = config + '\n[ToFScope reconstruction assumptions]\nCh1Record=1\n'
-                    data = output['PeakData'].create_dataset('PeakData', shape=shape, dtype='float32',
-                        chunks=(1, shape[1], shape[2], 1),
-                        compression='gzip', compression_opts=1, shuffle=False)
-                    raw = f['FullSpectra/EventList']
-                    target_raw = output['FullSpectra/EventList']
-                    def reserve(size):
-                        return repository.budget.reserve(owner, task_id, size)
+                                 create_peak_data=create_peak_data)
+            scratch = int(np.prod(shape[1:])) * 24 + 4096
+            digest = hashlib.sha256()
+            with repository.budget.reserve(owner, task_id, scratch), h5py.File(temporary, 'r+') as output:
+                if assumptions:
+                    fs = output['FullSpectra'].attrs
+                    if 'ClockPeriod' not in fs:
+                        fs['SampleInterval'] = fs.get('SampleInterval', 1.)
+                        fs['ClockPeriod'] = fs['SampleInterval']
+                    if 'NbrWaveforms' not in output.attrs:
+                        output.attrs['NbrWaveforms'] = 1
+                    config = decode(output.attrs.get('Configuration File Contents', b''))
+                    if not re.findall(r'Ch\d+Record\s*=\s*(\d+)', config):
+                        output.attrs['Configuration File Contents'] = config + '\n[ToFScope reconstruction assumptions]\nCh1Record=1\n'
+                data = output['PeakData/PeakData']
+                raw = f['FullSpectra/EventList']
+                target_raw = output['FullSpectra/EventList']
+                def reserve(size):
+                    return repository.budget.reserve(owner, task_id, size)
 
-                    frame_disk = int(np.prod(shape[1:])) * 8 + 64 * 1024**2
-                    for z in range(raw.shape[0]):
-                        check()
-                        with admitted_events(raw, z, reserve) as events:
-                            raw_disk = events.samples.nbytes + events.lengths.size * 32
-                            with reserve_disk(directory, frame_disk + raw_disk):
-                                write_events(target_raw, z, events, reserve)
-                                if z < shape[0]:
-                                    check()
-                                    with reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD):
-                                        values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
-                                        _write_peak_frame(data, z, values)
-                                        digest.update(values)
-                                        del values
-                        progress('Copying and integrating raw events', z + 1, raw.shape[0])
-                    output.attrs['NbrPeaks'] = shape[-1]
-                    group = output.require_group('ToFScope/Preparation')
-                    group.attrs.update(schema_version=1, algorithm='vendor-events-v1' if params.vendor else 'inclusive-window-counts-v1',
-                        source_name=source.name, source_generation=source.generation,
-                        completed_frames=shape[0], clock_ratio=params.ratio, normalization=params.normalization,
-                        sha256=digest.hexdigest())
-                    group.attrs['assumptions'] = json.dumps(assumptions)
-                    output.flush()
-                # Verify the written frame values, not merely the dataset dimensions.
-                with repository.budget.reserve(owner, task_id, scratch), h5py.File(temporary, 'r') as output:
-                    verified = hashlib.sha256()
-                    for z in range(shape[0]):
-                        check()
-                        verified.update(output['PeakData/PeakData'][z])
-                        progress('Verifying integrated data', z + 1, shape[0])
-                    if verified.hexdigest() != digest.hexdigest() or not np.array_equal(output['PeakData/PeakTable'][:], table):
-                        raise ValueError('Prepared peak data verification failed.')
+                frame_disk = int(np.prod(shape[1:])) * 8 + 64 * 1024**2
+                for z in range(raw.shape[0]):
+                    check()
+                    with admitted_events(raw, z, reserve) as events:
+                        raw_disk = events.samples.nbytes + events.lengths.size * 32
+                        with reserve_disk(directory, frame_disk + raw_disk):
+                            write_events(target_raw, z, events, reserve)
+                            if z < shape[0]:
+                                check()
+                                with reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD):
+                                    values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
+                                    _write_peak_frame(data, z, values)
+                                    digest.update(values)
+                                    del values
+                    progress('Copying and integrating raw events', z + 1, raw.shape[0])
+                output.attrs['NbrPeaks'] = shape[-1]
+                group = output.require_group('ToFScope/Preparation')
+                group.attrs.update(schema_version=1, algorithm='vendor-events-v1' if params.vendor else 'inclusive-window-counts-v1',
+                    source_name=source.name, source_generation=source.generation,
+                    completed_frames=shape[0], clock_ratio=params.ratio, normalization=params.normalization,
+                    sha256=digest.hexdigest())
+                group.attrs['assumptions'] = json.dumps(assumptions)
+                output.flush()
+            # Verify the written frame values, not merely the dataset dimensions.
+            with repository.budget.reserve(owner, task_id, scratch), h5py.File(temporary, 'r') as output:
+                verified = hashlib.sha256()
+                for z in range(shape[0]):
+                    check()
+                    verified.update(output['PeakData/PeakData'][z])
+                    progress('Verifying integrated data', z + 1, shape[0])
+                if verified.hexdigest() != digest.hexdigest() or not np.array_equal(output['PeakData/PeakTable'][:], table):
+                    raise ValueError('Prepared peak data verification failed.')
             with temporary.open('r+b') as stream:
                 os.fsync(stream.fileno())
             check()

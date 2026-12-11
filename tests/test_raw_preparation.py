@@ -2,6 +2,7 @@ import hashlib
 import os
 import shutil
 import unittest
+from contextlib import nullcontext
 from dataclasses import replace
 from threading import Event
 from unittest.mock import patch
@@ -59,6 +60,44 @@ class RawPreparationTests(unittest.TestCase):
             f['FullSpectra'].attrs['MassCalibration b'] = [0.]
         self.assertEqual(self.preview().shape, (3, 1, 2, 2))
 
+    def test_partial_vendor_calibration_preserves_legacy_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            f['FullSpectra'].attrs['MassCalibMode'] = 0
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+
+    def test_packed_waveform_reaches_maps_custom_signals_and_roi_spectra(self):
+        from tofscope.science.integration import custom_peak_windows
+        from tofscope.science.spectrum import subvolume_spectrum
+
+        window = (3.0, 3.9)
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs.update(NbrSegments=2, NbrWaveforms=2, NbrBlocks=1, NbrMemories=1, NbrCubes=1)
+            fs = f['FullSpectra']
+            fs.attrs.update(MassCalibMode=0, SampleInterval=1e-9, ClockPeriod=5e-10)
+            fs.attrs['MassCalibration a'] = 1.0
+            fs.attrs['MassCalibration b'] = 0.0
+            fs.attrs['Single Ion Signal'] = 2.0
+            fs['MassAxis'][:] = np.arange(6) ** 2
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 4), np.array([8.0], dtype='float32').view('uint32')
+            ]
+            table = f['PeakData/PeakTable']
+            record = table[0]
+            record['lower integration limit'], record['upper integration limit'] = window
+            table[0] = record
+
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            self.assertEqual(f['PeakData/PeakData'][0, 0, 0, 0], 2)
+        signals = custom_peak_windows(target, [window], 0, 0)
+        self.assertEqual(signals[0, 0, 0], 2)
+        spectrum = subvolume_spectrum(target, (0, 0, 0, 0), (0, 0),
+                                      reserve=lambda size: nullcontext())
+        np.testing.assert_array_equal(spectrum, [0, 0, 2, 0, 0, 0])
+
     def test_allocated_zero_peak_maps_are_complete(self):
         with h5py.File(self.path, 'r+') as f:
             maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
@@ -106,9 +145,14 @@ class RawPreparationTests(unittest.TestCase):
 
     def test_incomplete_stored_maps_are_rebuilt_in_a_copy(self):
         with h5py.File(self.path, 'r+') as f:
-            maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
                                                 chunks=(1, 1, 2, 1), dtype='float32')
             maps[0] = 0
+            maps.attrs['label'] = 'ion maps'
+            f['MapAlias'] = maps
+            f.attrs['map'] = maps.ref
+            f.attrs['valid_region'] = maps.regionref[0:2, :, :, :]
+            f.attrs['spare_region'] = maps.regionref[3:, :, :, :]
         preview = self.preview()
         self.assertTrue(preview.requires_preparation)
         self.assertTrue(preview.incomplete_peak_data)
@@ -117,7 +161,13 @@ class RawPreparationTests(unittest.TestCase):
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
         with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
-            self.assertEqual(f['PeakData/PeakData'].id.get_num_chunks(), 6)
+            maps = f['PeakData/PeakData']
+            self.assertEqual(maps.id.get_num_chunks(), 6)
+            self.assertEqual(f['MapAlias'], maps)
+            self.assertEqual(f[f.attrs['map']], maps)
+            self.assertEqual(maps.attrs['label'], 'ion maps')
+            np.testing.assert_array_equal(maps[f.attrs['valid_region']], maps[:2])
+            self.assertFalse(f.attrs['spare_region'])
         with h5py.File(self.path, 'r') as f:
             self.assertEqual(f['PeakData/PeakData'].id.get_num_chunks(), 2)
 

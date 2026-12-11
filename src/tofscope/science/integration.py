@@ -47,7 +47,7 @@ def canonical_intervals(intervals, axis_limits):
 
 
 def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None):
-    """Count each raw event once when its calibrated mass belongs to the union."""
+    """Sum each raw contribution once over the union of selected mass windows."""
     # Compare exact stored bin values with user bounds without rounding those
     # bounds down to the file's (often float32) dtype.
     axis = np.asarray(mass_axis, dtype=np.float64)
@@ -62,8 +62,12 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
     ):
         raise ValueError("Invalid timing ratio or normalization.")
     included = np.zeros(len(axis), dtype=bool)
+    coordinates = axis
+    if vendor is not None:
+        coordinates = np.arange(len(axis))
+        windows = vendor.peak_bins(np.asarray(windows))
     for low, high in windows:
-        included |= (axis >= low) & (axis <= high)
+        included |= (coordinates >= low) & (coordinates <= high)
     if isinstance(events, EventBatch):
         lengths = events.lengths
         offsets = events.offsets

@@ -28,9 +28,10 @@ ToFScope shows a preparation preview when an acquisition has raw events and its 
 </figure>
 ```
 
-The prepared copy retains raw events and metadata. If the file lacks timing or channel metadata, the preview describes the
-fallback assumptions; continue only if they are appropriate for the acquisition, because incorrect assumptions can produce
-incorrect counts.
+The prepared copy retains raw events and metadata. If a legacy timestamp file lacks timing or channel metadata, the preview
+describes the fallback assumptions. You can check them against your acquisition settings before preparing a copy.
+Vendor-calibrated files require the original timing and normalization metadata. Waveform samples also require the single-ion
+signal calibration.
 
 ## Understand the limits
 

@@ -8,7 +8,8 @@ ToFScope reads acquisitions from the *TOFWERK* *TOFexplorer*[^trademark] softwar
 These files may contain stored ion maps or raw events, depending on the analysis history in the vendor software.
 For files with raw events and missing or incomplete ion maps, the [preparation](../using-tofscope/15-raw-preparation.qmd) process creates
 a new copy with integrated peak data while retaining raw events and metadata.
-If the file has missing timing or channel metadata, it requires explicit acknowledgment of reconstruction assumptions.
+Legacy timestamp files with missing timing or channel metadata require explicit acknowledgment of reconstruction assumptions.
+Vendor-calibrated files require their timing and normalization metadata.
 
 ## Tested acquisition hardware
 
