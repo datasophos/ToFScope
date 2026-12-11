@@ -20,8 +20,9 @@ ToFScope has been tested with TOFexplorer HDF5 acquisitions from the following d
 | Cronologic xTDC4 | Individual detection timestamps |
 
 Raw reconstruction uses the uncompressed event list stored by TOFexplorer and the acquisition's timing and
-calibration metadata. These tests cover files produced by the listed hardware. Direct instrument control and
-compressed raw event lists are outside the supported workflow.
+calibration metadata. These tests cover files produced by the listed hardware.
+If you have a file from a different acquisition system, please raise an issue so
+we can take a look at it.
 
 ## Saving files with ToFScope
 

@@ -51,7 +51,7 @@ The second command opens the running service on the same computer. A randomly ge
 protects the local web server. The runtime folder and launch address should remain private. If you switch browsers or
 access expires after 24 hours, the service needs to be restarted before it can be opened again.
 
-To choose a browser or private window yourself, you can start the service and print a one-time link:
+To choose a browser or private window yourself, you can start the service and print a one-time link instead of opening the window automatically:
 
 ```sh
 tofscope serve --data-root /path/to/acquisitions --print-url
