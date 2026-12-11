@@ -46,6 +46,25 @@ class CLITests(unittest.TestCase):
                 )
                 browser.assert_not_called()
 
+    def test_print_url_is_rejected_by_doctor(self):
+        error = io.StringIO()
+        with redirect_stderr(error), self.assertRaises(SystemExit) as exc:
+            main(["doctor", "--print-url"])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertIn("--print-url is only available when starting the service", error.getvalue())
+
+    def test_proxy_mode_rejects_printing_bootstrap_credentials(self):
+        with tempfile.TemporaryDirectory() as d:
+            config = Path(d) / "config.toml"
+            config.write_text('[tofscope]\ntrusted_proxies = ["127.0.0.1"]\n')
+            out, error = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(error):
+                status = main(["serve", "--mode", "proxy", "--data-root", d,
+                               "--config", str(config), "--print-url"])
+            self.assertNotEqual(status, 0)
+            self.assertIn("--print-url is only available in local mode", error.getvalue())
+            self.assertNotIn("#bootstrap=", out.getvalue())
+
     def test_service_starts_without_fchmod(self):
         from tofscope.cli import run_service
         from tofscope.config import Settings

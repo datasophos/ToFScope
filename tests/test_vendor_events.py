@@ -79,3 +79,47 @@ class VendorEventTests(unittest.TestCase):
             raw.attrs["Compression"] = [256]
             with self.assertRaisesRegex(ValueError, "Compressed raw event"):
                 integration_parameters(f, vendor=True)
+
+    def test_vendor_reader_rejects_invalid_encoding_and_calibration(self):
+        cases = (
+            ("uint16", 0, True, "variable-length uint32"),
+            ("uint32", 0, False, "metadata is incomplete"),
+            ("uint32", 1, True, "Unsupported raw mass calibration"),
+        )
+        for dtype, mode, has_period, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic), h5py.File(
+                "fixture", "w", driver="core", backing_store=False
+            ) as f:
+                f.attrs.update(NbrWaveforms=2, NbrBlocks=2, NbrMemories=1, NbrCubes=1)
+                fs = f.create_group("FullSpectra")
+                fs.create_dataset("EventList", (1, 1, 1), dtype=h5py.vlen_dtype(dtype))
+                fs.attrs.update(MassCalibMode=mode, SampleInterval=1e-9)
+                fs.attrs["MassCalibration a"] = 1.0
+                fs.attrs["MassCalibration b"] = 0.0
+                if has_period:
+                    fs.attrs["ClockPeriod"] = 6.25e-11
+                with self.assertRaisesRegex(ValueError, diagnostic):
+                    integration_parameters(f, vendor=True)
+
+    def test_waveforms_require_calibration_scale_and_finite_amplitudes(self):
+        from tofscope.science.vendor_events import VendorEvents
+
+        cases = (
+            (1.0, None, "requires Single Ion Signal"),
+            (np.inf, 1.0, "Nonfinite amplitude"),
+        )
+        for amplitude, scale, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic):
+                words = np.r_[np.uint32((1 << 24) | 2),
+                              np.array([amplitude], dtype="float32").view("uint32")]
+                events = EventBatch(words, np.array([0]), np.array([2]), (1, 1))
+                with self.assertRaisesRegex(ValueError, diagnostic):
+                    integrate_peak_table(events, np.arange(5)**2, 1, 1, [(1, 9)],
+                                         vendor=VendorEvents(scale, 1, 0))
+
+    def test_empty_raw_frame_preserves_shape_and_zero_intensity(self):
+        events = EventBatch(np.array([], dtype="uint32"), np.zeros(6, dtype=int),
+                            np.zeros(6, dtype=int), (2, 3))
+        result = integrate_peak_table(events, np.arange(5), 1, 1, [(1, 2), (2, 3)])
+        self.assertEqual(result.dtype, np.float32)
+        np.testing.assert_array_equal(result, np.zeros((2, 3, 2)))

@@ -74,6 +74,36 @@ class RawPreparationTests(unittest.TestCase):
             maps[3] = 0
         self.assertTrue(self.preview().incomplete_peak_data)
 
+    def test_missing_spare_chunks_do_not_trigger_reconstruction(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:3] = 0
+        self.assertFalse(self.preview().requires_preparation)
+
+    def test_missing_completed_frame_metadata_leaves_coverage_indeterminate(self):
+        with h5py.File(self.path, 'r+') as f:
+            del f.attrs['NbrWrites']
+            f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                         chunks=(1, 1, 2, 1), dtype='float32')
+        self.assertFalse(self.preview().requires_preparation)
+
+    def test_large_peak_frame_preserves_channel_planes_on_disk(self):
+        from tofscope.storage.raw_preparation import _write_peak_frame
+
+        shape = (512, 512, 32)
+        values = np.empty(shape, dtype='float32')
+        pixel = np.arange(512 * 512, dtype='float32').reshape(shape[:2])
+        values[:] = pixel[..., None] + np.arange(shape[-1], dtype='float32')
+        target = self.path.parent / 'large.h5'
+        with h5py.File(target, 'w') as f:
+            maps = f.create_dataset('maps', (2, *shape), dtype='float32',
+                                    chunks=(1, *shape[:2], 1), compression='gzip')
+            _write_peak_frame(maps, 1, values)
+        with h5py.File(target, 'r') as f:
+            self.assertEqual(f['maps'].id.get_num_chunks(), shape[-1])
+            np.testing.assert_array_equal(f['maps'][1], values)
+
     def test_incomplete_stored_maps_are_rebuilt_in_a_copy(self):
         with h5py.File(self.path, 'r+') as f:
             maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
@@ -82,6 +112,8 @@ class RawPreparationTests(unittest.TestCase):
         preview = self.preview()
         self.assertTrue(preview.requires_preparation)
         self.assertTrue(preview.incomplete_peak_data)
+        with self.assertRaisesRegex(ValueError, 'Stored ion maps are incomplete'):
+            self.s.repository.open('a', 'a.h5')
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
         with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
