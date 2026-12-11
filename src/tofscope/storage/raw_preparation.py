@@ -200,7 +200,10 @@ def prepare_copy(repository, files, owner, source, name, required_bytes, cancell
                             if z < shape[0]:
                                 check()
                                 with reserve(events.samples.size * EXTRA_SCRATCH_PER_WORD):
-                                    values = integrate_peak_table(events, axis, *params, windows, vendor=params.vendor)
+                                    values = integrate_peak_table(
+                                        events, axis, *params, windows, vendor=params.vendor,
+                                        partial_vendor_calibration=params.partial_vendor_calibration,
+                                    )
                                     _write_peak_frame(data, z, values)
                                     digest.update(values)
                                     del values

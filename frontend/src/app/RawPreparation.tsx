@@ -28,13 +28,16 @@ export function RawPreparation({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef<HTMLElement>(null);
+  const canPrepare = selection.preview.requires_preparation;
   const active =
     busy ||
     (!!job &&
       !["succeeded", "failed", "cancelled", "obsolete"].includes(job.status));
   useEffect(() => {
-    dialog.current?.querySelector<HTMLInputElement>("input")?.focus();
-  }, []);
+    dialog.current
+      ?.querySelector<HTMLElement>(canPrepare ? "input" : "button")
+      ?.focus();
+  }, [canPrepare]);
   useEffect(() => {
     if (
       !job ||
@@ -125,61 +128,78 @@ export function RawPreparation({
         className="dialog raw-preparation"
         role="dialog"
         aria-modal="true"
-        aria-label="Prepare raw acquisition"
+        aria-label={
+          canPrepare
+            ? "Prepare raw acquisition"
+            : "Stored ion maps may be incomplete"
+        }
         ref={dialog}
         onKeyDown={keys}
       >
-        <h2>Prepare raw acquisition?</h2>
-        <p>
-          <strong>{selection.name}</strong>{" "}
-          {selection.preview.incomplete_peak_data
-            ? "has stored ion maps that may be incomplete. You can open them as stored or rebuild them from raw events."
-            : "has raw events but no integrated ion maps."}{" "}
-          ToFScope will integrate its {channels} peak windows across{" "}
-          {frames.toLocaleString()} completed frames ({x} × {y} pixels) and open
-          a new copy. This can take several minutes.
-        </p>
-        <p>
-          The original file will remain unchanged. At least{" "}
-          {(selection.preview.required_bytes / 1024 ** 3).toFixed(2)} GB of free
-          space is required to start. Final size depends on compression;
-          preparation stops safely if space runs low.
-        </p>
-        {!!selection.preview.assumptions?.length && (
-          <section
-            className="preparation-assumptions"
-            aria-label="Reconstruction assumptions"
-          >
-            <strong>Missing acquisition metadata</strong>
-            <ul>
-              {selection.preview.assumptions.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
+        <h2>
+          {canPrepare
+            ? "Prepare raw acquisition?"
+            : "Stored ion maps may be incomplete"}
+        </h2>
+        {!canPrepare ? (
+          <p>
+            <strong>{selection.name}</strong> may contain gaps in its stored ion
+            maps. Rebuilding from raw events is unavailable.
+          </p>
+        ) : (
+          <>
             <p>
-              These are RosettaSciIO's fallback assumptions. Counts may be
-              incorrect if they do not match the acquisition. Continue only if
-              these assumptions are appropriate.
+              <strong>{selection.name}</strong>{" "}
+              {selection.preview.incomplete_peak_data
+                ? "has stored ion maps that may be incomplete. You can open them as stored or rebuild them from raw events."
+                : "has raw events but no integrated ion maps."}{" "}
+              ToFScope will integrate its {channels} peak windows across{" "}
+              {frames.toLocaleString()} completed frames ({x} × {y} pixels) and
+              open a new copy. This can take several minutes.
             </p>
-          </section>
+            <p>
+              The original file will remain unchanged. At least{" "}
+              {(selection.preview.required_bytes / 1024 ** 3).toFixed(2)} GB of
+              free space is required to start. Final size depends on
+              compression; preparation stops safely if space runs low.
+            </p>
+            {!!selection.preview.assumptions?.length && (
+              <section
+                className="preparation-assumptions"
+                aria-label="Reconstruction assumptions"
+              >
+                <strong>Missing acquisition metadata</strong>
+                <ul>
+                  {selection.preview.assumptions.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+                <p>
+                  These are RosettaSciIO's fallback assumptions. Counts may be
+                  incorrect if they do not match the acquisition. Continue only
+                  if these assumptions are appropriate.
+                </p>
+              </section>
+            )}
+            <label className="preparation-filename">
+              Prepared filename
+              <input
+                aria-label="Prepared filename"
+                value={name}
+                disabled={active || job?.status === "succeeded"}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <p>
+              Save in{" "}
+              <strong title={folders?.save_destination}>
+                {folders?.save_destination
+                  ? folderName(folders.save_destination)
+                  : "Saved files"}
+              </strong>
+            </p>
+          </>
         )}
-        <label className="preparation-filename">
-          Prepared filename
-          <input
-            aria-label="Prepared filename"
-            value={name}
-            disabled={active || job?.status === "succeeded"}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <p>
-          Save in{" "}
-          <strong title={folders?.save_destination}>
-            {folders?.save_destination
-              ? folderName(folders.save_destination)
-              : "Saved files"}
-          </strong>
-        </p>
         {job && (
           <div role="status" aria-live="polite">
             <p>
@@ -213,52 +233,54 @@ export function RawPreparation({
           ) : (
             <>
               <button onClick={onCancel}>Back to files</button>
-              {selection.preview.incomplete_peak_data && job?.status !== "succeeded" && (
-                <button
-                  onClick={async () => {
-                    setBusy(true);
-                    setError("");
-                    try {
-                      await onOpenStored();
-                    } catch (e) {
-                      setError((e as Error).message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Open stored maps
-                </button>
-              )}
-              {job?.status === "succeeded" && job.saved_file ? (
-                <button
-                  className="primary"
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await onPrepared(job.saved_file!.id);
-                    } catch {
-                      setError(
-                        `Your prepared copy is still saved as ${job.saved_file!.name}. Opening is unavailable right now; try again shortly.`,
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Open prepared copy
-                </button>
-              ) : (
-                <button
-                  className="primary"
-                  disabled={!name.trim()}
-                  onClick={() => void start()}
-                >
-                  {selection.preview.assumptions?.length
-                    ? "Prepare with assumptions"
-                    : "Prepare and open"}
-                </button>
-              )}
+              {selection.preview.incomplete_peak_data &&
+                job?.status !== "succeeded" && (
+                  <button
+                    onClick={async () => {
+                      setBusy(true);
+                      setError("");
+                      try {
+                        await onOpenStored();
+                      } catch (e) {
+                        setError((e as Error).message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Open stored maps
+                  </button>
+                )}
+              {canPrepare &&
+                (job?.status === "succeeded" && job.saved_file ? (
+                  <button
+                    className="primary"
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await onPrepared(job.saved_file!.id);
+                      } catch {
+                        setError(
+                          `Your prepared copy is still saved as ${job.saved_file!.name}. Opening is unavailable right now; try again shortly.`,
+                        );
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Open prepared copy
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={!name.trim()}
+                    onClick={() => void start()}
+                  >
+                    {selection.preview.assumptions?.length
+                      ? "Prepare with assumptions"
+                      : "Prepare and open"}
+                  </button>
+                ))}
             </>
           )}
         </div>

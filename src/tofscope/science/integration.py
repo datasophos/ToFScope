@@ -46,7 +46,7 @@ def canonical_intervals(intervals, axis_limits):
     return tuple(merged)
 
 
-def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None):
+def integrate_event_windows(events, mass_axis, clock_ratio, normalization, intervals, *, vendor=None, partial_vendor_calibration=False):
     """Sum each raw contribution once over the union of selected mass windows."""
     # Compare exact stored bin values with user bounds without rounding those
     # bounds down to the file's (often float32) dtype.
@@ -84,7 +84,8 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
     from tofscope.science.vendor_events import contributions
 
     batch = EventBatch(raw_samples, offsets, lengths, events.shape)
-    pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor, axis_size=len(axis))
+    pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor,
+                                         partial_vendor_calibration=partial_vendor_calibration)
     valid = (bins >= 0) & (bins < len(axis))
     selected = valid.copy()
     selected[valid] = included[bins[valid]]
@@ -155,7 +156,8 @@ def _integrate_frames(
             extra = events.samples.size * EXTRA_SCRATCH_PER_WORD if params.vendor else 0
             with reserve(extra):
                 volume[i] = integrate_event_windows(
-                    events, axis, *params, windows, vendor=params.vendor
+                    events, axis, *params, windows, vendor=params.vendor,
+                    partial_vendor_calibration=params.partial_vendor_calibration,
                 )
         if progress is not None:
             progress(i + 1, len(volume))

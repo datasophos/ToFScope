@@ -31,12 +31,13 @@ class EventParameters:
     ratio: float
     normalization: float
     vendor: VendorEvents | None = None
+    partial_vendor_calibration: bool = False
 
     def __iter__(self):
         return iter((self.ratio, self.normalization))
 
 
-def contributions(events, ratio, normalization, vendor, *, axis_size=None):
+def contributions(events, ratio, normalization, vendor, *, partial_vendor_calibration=False):
     """Return pixel, bin and intensity arrays for an admitted event batch."""
     words = events.samples
     lengths = events.lengths
@@ -45,21 +46,13 @@ def contributions(events, ratio, normalization, vendor, *, axis_size=None):
         positions = (np.repeat(events.offsets - np.cumsum(lengths) + lengths, lengths)
                      + np.arange(lengths.sum()))
         samples = words[positions].astype(np.int64)
-        if vendor is None and words.dtype == np.uint32 and axis_size is not None:
-            # A packed header is outside the legacy timing range, but its
-            # low bits locate a sample and its payload fits inside the cell.
-            timing_limit = axis_size * ratio
-            candidates = np.flatnonzero(
-                (samples > 0xffffff) & (samples >= timing_limit)
+        # With partial vendor metadata, high bits make the encoding
+        # ambiguous. Legacy sources without that metadata keep timestamp
+        # decoding and its usual out-of-range filtering.
+        if partial_vendor_calibration and words.dtype == np.uint32 and np.any(samples > 0xffffff):
+            raise MissingWaveformCalibration(
+                "Packed waveform events require vendor mass calibration metadata."
             )
-            for index in candidates:
-                header = int(samples[index])
-                cell = pixels[index]
-                if ((header & 0xffffff) < timing_limit
-                        and positions[index] + (header >> 24) < events.offsets[cell] + lengths[cell]):
-                    raise MissingWaveformCalibration(
-                        "Packed waveform events require vendor mass calibration metadata."
-                    )
         bins = samples // int(ratio) if vendor is None else np.trunc(samples / ratio + .5).astype(np.int64)
         return pixels, bins, None
 

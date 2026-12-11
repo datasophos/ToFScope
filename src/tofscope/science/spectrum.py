@@ -44,7 +44,8 @@ def subvolume_spectrum(path, roi, frames, *, reserve, progress=None, cancel=None
                              if params.vendor else nullcontext())
                     with extra:
                         pixels, bins, weights = contributions(
-                            events, *params, params.vendor, axis_size=axis.size
+                            events, *params, params.vendor,
+                            partial_vendor_calibration=params.partial_vendor_calibration,
                         )
                         valid = (bins >= 0) & (bins < axis.size)
                         counts += np.bincount(

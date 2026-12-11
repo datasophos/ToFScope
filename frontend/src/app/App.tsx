@@ -103,7 +103,7 @@ export function App() {
             },
           );
           if (!alive) return;
-          if (preview.requires_preparation) {
+          if (preview.requires_preparation || preview.incomplete_peak_data) {
             setStartupRaw({
               path: s.initial_file,
               name: s.initial_file.split("/").pop()!,

@@ -254,7 +254,38 @@ test("opening incomplete ion maps recommends rebuilding them from raw events", a
     .getByRole("button", { name: "Open TOFexplorer file", exact: true })
     .click();
   await page.getByRole("button", { name: "▸ nested", exact: true }).dblclick();
-  await page.getByRole("button", { name: "◫ incomplete.h5", exact: true }).dblclick();
+  await page
+    .getByRole("button", { name: "◫ incomplete.h5", exact: true })
+    .dblclick();
   await dialog.getByRole("button", { name: "Open stored maps" }).click();
-  await expect(page.getByRole("tab", { name: /· incomplete\.h5$/ })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: /· incomplete\.h5$/ }),
+  ).toBeVisible();
+});
+
+test("opening suspect stored maps warns when rebuilding is unavailable", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({ "x-tofscope-user": `stored-${Date.now()}` });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Open TOFexplorer (.h5) file" })
+    .click();
+  await page.getByRole("button", { name: "▸ nested", exact: true }).dblclick();
+  await page
+    .getByRole("button", { name: "◫ unsupported-raw.h5", exact: true })
+    .dblclick();
+  const dialog = page.getByRole("dialog", {
+    name: "Stored ion maps may be incomplete",
+  });
+  await expect(dialog).toContainText(
+    "Rebuilding from raw events is unavailable",
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Prepare and open" }),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Open stored maps" }).click();
+  await expect(
+    page.getByRole("tab", { name: /· unsupported-raw\.h5$/ }),
+  ).toBeVisible();
 });

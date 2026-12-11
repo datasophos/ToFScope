@@ -111,7 +111,10 @@ def integration_parameters(f, *, reader_defaults=False, vendor=False):
             ion = scalar(fs.get("Single Ion Signal", 0))
             scale = interval * 1e9 / (ion * normalization) if np.isfinite(ion) and ion > 0 else None
             return EventParameters(interval / period, normalization, VendorEvents(scale, a, b))
-        return EventParameters(*integration_parameters(f, reader_defaults=reader_defaults))
+        return EventParameters(
+            *integration_parameters(f, reader_defaults=reader_defaults),
+            partial_vendor_calibration=any(key in fs for key in (*calibration, "Single Ion Signal")),
+        )
     if reader_defaults:
         fs = {key: fs[key] for key in ('SampleInterval', 'ClockPeriod') if key in fs}
         root = {key: root[key] for key in ('NbrWaveforms', 'Configuration File Contents') if key in root}

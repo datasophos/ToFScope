@@ -66,6 +66,32 @@ class RawPreparationTests(unittest.TestCase):
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
 
+    def test_legacy_timestamp_outlier_does_not_block_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            raw = f['FullSpectra/EventList']
+            raw[0, 0, 0] = np.r_[np.uint32((1 << 24) | 4), raw[0, 0, 0]]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0, 0], [1., .5])
+
+    def test_packed_waveform_with_missing_clock_and_calibration_fails_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs.attrs['MassCalibMode'] = 0
+            del fs.attrs['ClockPeriod']
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 8000), np.array([8.0], dtype='float32').view('uint32')
+            ]
+        job = self.s.preparations.submit(
+            'a', 'a.h5', 'acquisition', self.preview().generation, 'prepared.h5',
+            accept_assumptions=True,
+        )
+        done = self.s.jobs.wait('a', job.id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertIn('require vendor mass calibration', done.safe_error)
+
     def test_packed_waveform_with_missing_calibration_fails_preparation(self):
         from tofscope.science.integration import custom_peak_windows
         from tofscope.science.spectrum import subvolume_spectrum
