@@ -284,7 +284,33 @@ test("opening suspect stored maps warns when rebuilding is unavailable", async (
   await expect(
     dialog.getByRole("button", { name: "Prepare and open" }),
   ).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Open stored maps" }).click();
+  const openStored = dialog.getByRole("button", { name: "Open stored maps" });
+  let finishOpen!: () => void;
+  const pendingOpen = new Promise<void>((resolve) => {
+    finishOpen = resolve;
+  });
+  await page.route(
+    "**/api/v1/analyses",
+    async (route) => {
+      await pendingOpen;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await openStored.focus();
+  await openStored.press("Enter");
+  try {
+    await expect(dialog.getByRole("status")).toHaveText("Opening stored maps…");
+    await expect(openStored).toBeFocused();
+    await expect(
+      dialog.getByRole("button", { name: "Cancel preparation" }),
+    ).toHaveCount(0);
+  } finally {
+    finishOpen();
+  }
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(openStored).toBeFocused();
+  await openStored.click();
   await expect(
     page.getByRole("tab", { name: /· unsupported-raw\.h5$/ }),
   ).toBeVisible();

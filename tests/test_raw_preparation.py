@@ -82,9 +82,9 @@ class RawPreparationTests(unittest.TestCase):
             fs.attrs['MassCalibMode'] = 0
             raw = fs['EventList']
             outlier = np.uint32((1 << 24) | 4)
-            # The first outlier precedes a normal timestamp. The last
-            # outlier has no payload before the next pixel starts.
-            raw[0, 0, 0] = np.r_[outlier, raw[0, 0, 0], outlier]
+            # The first outlier precedes a valid zero timestamp. The last
+            # outlier is at the end of the cell.
+            raw[0, 0, 0] = np.r_[outlier, np.uint32(0), raw[0, 0, 0], outlier]
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
         target = self.s.saves.files.path('a', done.saved_file.id)
@@ -192,6 +192,20 @@ class RawPreparationTests(unittest.TestCase):
             maps[:2] = 0
             maps[3] = 0
         self.assertTrue(self.preview().incomplete_peak_data)
+        with patch('tofscope.storage.peak_coverage.supports_chunk_iteration', return_value=False) as supports:
+            self.assertTrue(self.preview().incomplete_peak_data)
+            supports.assert_called_once()
+
+    def test_incomplete_map_preview_propagates_capacity_errors(self):
+        from tofscope.application.analyses import CapacityError
+
+        with h5py.File(self.path, 'r+') as f:
+            f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                         chunks=(1, 1, 2, 1), dtype='float32')
+        with patch.object(self.s.repository.budget, 'reserve',
+                          side_effect=CapacityError('Please retry')):
+            with self.assertRaisesRegex(CapacityError, 'Please retry'):
+                self.preview()
 
     def test_missing_spare_chunks_do_not_trigger_reconstruction(self):
         with h5py.File(self.path, 'r+') as f:

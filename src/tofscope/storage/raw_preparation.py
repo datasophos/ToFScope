@@ -11,6 +11,7 @@ from uuid import uuid4
 import h5py
 import numpy as np
 
+from tofscope.application.analyses import CapacityError
 from tofscope.science.raw_peaks import integrate_peak_table
 from tofscope.science.vendor_events import EXTRA_SCRATCH_PER_WORD
 from tofscope.storage.acquisitions import DatasetRef, SourceChanged
@@ -125,7 +126,7 @@ def _inspect_source_once(repository, owner, relative_path, location):
             # output grows instead of reserving an entire uncompressed cube.
             needed = path.stat().st_size + int(np.prod(shape[1:])) * 8 + 64 * 1024**2
             return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions, incomplete)
-    except SourceChanged:
+    except (SourceChanged, CapacityError):
         raise
     except (ValueError, TypeError, OverflowError):
         if stored_shape is None:

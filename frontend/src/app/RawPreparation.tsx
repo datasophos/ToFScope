@@ -26,6 +26,7 @@ export function RawPreparation({
   const [name, setName] = useState(selection.preview.suggested_filename);
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
+  const [openingStored, setOpeningStored] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef<HTMLElement>(null);
   const canPrepare = selection.preview.requires_preparation;
@@ -102,7 +103,7 @@ export function RawPreparation({
     }
   };
   const keys = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape" && !active) {
+    if (event.key === "Escape" && !active && !openingStored) {
       event.preventDefault();
       onCancel();
     }
@@ -186,7 +187,7 @@ export function RawPreparation({
               <input
                 aria-label="Prepared filename"
                 value={name}
-                disabled={active || job?.status === "succeeded"}
+                disabled={active || openingStored || job?.status === "succeeded"}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
@@ -215,6 +216,7 @@ export function RawPreparation({
             />
           </div>
         )}
+        {openingStored && <p role="status">Opening stored maps…</p>}
         {error && <p role="alert">{error}</p>}
         <div className="row preparation-actions">
           {active ? (
@@ -232,19 +234,24 @@ export function RawPreparation({
             </button>
           ) : (
             <>
-              <button onClick={onCancel}>Back to files</button>
+              <button disabled={openingStored} onClick={onCancel}>
+                Back to files
+              </button>
               {selection.preview.incomplete_peak_data &&
                 job?.status !== "succeeded" && (
                   <button
-                    onClick={async () => {
-                      setBusy(true);
+                    aria-disabled={openingStored}
+                    onClick={async (event) => {
+                      if (openingStored) return;
+                      event.currentTarget.focus();
+                      setOpeningStored(true);
                       setError("");
                       try {
                         await onOpenStored();
                       } catch (e) {
                         setError((e as Error).message);
                       } finally {
-                        setBusy(false);
+                        setOpeningStored(false);
                       }
                     }}
                   >
@@ -273,7 +280,7 @@ export function RawPreparation({
                 ) : (
                   <button
                     className="primary"
-                    disabled={!name.trim()}
+                    disabled={openingStored || !name.trim()}
                     onClick={() => void start()}
                   >
                     {selection.preview.assumptions?.length

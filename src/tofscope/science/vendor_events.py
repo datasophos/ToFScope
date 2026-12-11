@@ -53,10 +53,11 @@ def contributions(events, ratio, normalization, vendor, *, partial_vendor_calibr
                 pixel = pixels[index]
                 if stop > events.offsets[pixel] + lengths[pixel]:
                     continue
-                # Ordinary small timestamps decode as subnormal float32
-                # values. Require a payload consistent with waveform words.
+                # Zero is also a valid timestamp. Require at least one
+                # amplitude outside the ordinary 24-bit timestamp range.
                 magnitude = words[start:stop] & 0x7fffffff
-                if np.all((magnitude == 0) | (magnitude >= 0x00800000)):
+                amplitudes = (magnitude > 0xffffff) & (magnitude < 0x7f800000)
+                if amplitudes.any() and np.all((magnitude == 0) | amplitudes):
                     raise MissingWaveformCalibration(
                         "Packed waveform events require vendor mass calibration metadata."
                     )

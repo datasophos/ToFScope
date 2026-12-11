@@ -2,7 +2,15 @@
 
 import math
 
+import h5py
 import numpy as np
+
+
+def supports_chunk_iteration(dataset):
+    version = h5py.version.hdf5_version_tuple
+    return hasattr(dataset.id, "chunk_iter") and (
+        version >= (1, 12, 3) or (1, 10, 10) <= version < (1, 12, 0)
+    )
 
 
 def incomplete_peak_data(handle):
@@ -43,5 +51,10 @@ def incomplete_peak_data(handle):
         if covered == expected:
             return True
 
-    data.id.chunk_iter(visit)
+    if supports_chunk_iteration(data):
+        data.id.chunk_iter(visit)
+    else:
+        for index in range(allocated):
+            if visit(data.id.get_chunk_info(index)):
+                break
     return covered < expected

@@ -7,6 +7,7 @@ import h5py
 import numpy as np
 
 from tofscope.science.signals import SignalRecipe
+from tofscope.storage.peak_coverage import supports_chunk_iteration
 from tofscope.storage.vendor_export import validate_native_layout
 
 
@@ -191,11 +192,9 @@ def prepare_native_channels(handle, document, check, progress, previous=None, re
         new.attrs[key] = value
     # Raw chunk reads allocate the whole encoded chunk. Limit them to at most
     # one XY frame; larger chunks are copied through bounded frame slices.
-    hdf_version = h5py.version.hdf5_version_tuple
-    has_chunk_iterator = hasattr(old.id, 'chunk_iter') and (
-        hdf_version >= (1, 12, 3) or (1, 10, 10) <= hdf_version < (1, 12, 0)
-    )
-    if old.chunks and old.chunks[-1] == 1 and prod(old.chunks) <= old.shape[1] * old.shape[2] and has_chunk_iterator:
+    if (old.chunks and old.chunks[-1] == 1
+            and prod(old.chunks) <= old.shape[1] * old.shape[2]
+            and supports_chunk_iteration(old)):
         total = old.id.get_num_chunks()
         copied = 0
         def copy_chunk(info):

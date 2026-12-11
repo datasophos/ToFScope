@@ -11,7 +11,7 @@ a new copy with integrated peak data while retaining raw events and metadata.
 Legacy timestamp files with missing timing or channel metadata require explicit acknowledgment of reconstruction assumptions.
 Vendor-calibrated files require their timing and normalization metadata.
 If vendor calibration is partial, ToFScope can still reconstruct legacy timestamps.
-Preparation stops with a calibration error if the event words resemble a packed waveform.
+With partial calibration, reconstruction stops with a calibration error when an apparent waveform contains nonzero amplitudes outside the ordinary timestamp range. A zero-only payload is ambiguous and falls back to timestamp decoding.
 
 ## Tested acquisition hardware
 
