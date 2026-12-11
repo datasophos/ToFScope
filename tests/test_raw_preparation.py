@@ -145,6 +145,38 @@ class RawPreparationTests(unittest.TestCase):
         self.assertFalse(self.preview().incomplete_peak_data)
         self.s.repository.open('a', 'a.h5')
 
+    def test_sparse_stored_maps_open_when_raw_metadata_is_invalid(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset(
+                'PeakData', (3, 1, 2, 2), chunks=(1, 1, 2, 1), dtype='float32'
+            )
+            maps[:, :, :, 0] = 1
+
+        for group, key, value in (
+            ('FullSpectra', 'ClockPeriod', 0),
+            ('FullSpectra', 'ClockPeriod', np.empty(0)),
+            ('/', 'NbrSegments', np.empty(0)),
+            ('FullSpectra/EventList', 'Compression', np.empty(0)),
+        ):
+            with self.subTest(group=group, key=key, value=value):
+                with h5py.File(self.path, 'r+') as f:
+                    attrs = f[group].attrs
+                    present = key in attrs
+                    previous = attrs.get(key)
+                    attrs[key] = value
+                try:
+                    preview = self.preview()
+                    self.assertFalse(preview.requires_preparation)
+                    self.assertTrue(preview.incomplete_peak_data)
+                    self.s.repository.open('a', 'a.h5')
+                finally:
+                    with h5py.File(self.path, 'r+') as f:
+                        attrs = f[group].attrs
+                        if present:
+                            attrs[key] = previous
+                        else:
+                            del attrs[key]
+
     def test_packed_waveform_reaches_maps_custom_signals_and_roi_spectra(self):
         from tofscope.science.integration import custom_peak_windows
         from tofscope.science.spectrum import subvolume_spectrum

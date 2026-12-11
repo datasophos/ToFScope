@@ -20,7 +20,10 @@ DEFAULT_FILE = (
 
 
 def scalar(value):
-    return np.asarray(value).reshape(-1)[0].item()
+    values = np.asarray(value).reshape(-1)
+    if not values.size:
+        raise ValueError("Expected a scalar metadata value, got an empty array.")
+    return values[0].item()
 
 
 def decode(value):
@@ -128,7 +131,10 @@ def integration_parameters(f, *, reader_defaults=False, vendor=False):
     required = ('SampleInterval', 'ClockPeriod')
     if any(k not in fs for k in required) or 'NbrWaveforms' not in root:
         raise ValueError('Raw reintegration requires timing and NbrWaveforms metadata.')
-    ratio = float(scalar(fs['SampleInterval'])) / float(scalar(fs['ClockPeriod']))
+    period = float(scalar(fs['ClockPeriod']))
+    if not np.isfinite(period) or period <= 0:
+        raise ValueError('Raw clock period must be finite and positive.')
+    ratio = float(scalar(fs['SampleInterval'])) / period
     if not np.isfinite(ratio) or ratio < 1 or not np.isclose(ratio, round(ratio), rtol=1e-5):
         raise ValueError('Unsupported noninteger TDC/sample clock ratio.')
     ini = decode(root.get('Configuration File Contents', b''))
