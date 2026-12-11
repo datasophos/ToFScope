@@ -66,6 +66,45 @@ class RawPreparationTests(unittest.TestCase):
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
 
+    def test_packed_waveform_with_missing_calibration_fails_preparation(self):
+        from tofscope.science.integration import custom_peak_windows
+        from tofscope.science.spectrum import subvolume_spectrum
+        from tofscope.science.vendor_events import MissingWaveformCalibration
+
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs.attrs['MassCalibMode'] = 0
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 4), np.array([8.0], dtype='float32').view('uint32')
+            ]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertIn('require vendor mass calibration', done.safe_error)
+        with h5py.File(self.path, 'r+') as f:
+            f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2), dtype='float32')
+        with self.assertRaises(MissingWaveformCalibration):
+            custom_peak_windows(self.path, [(1., 3.)], 0, 0)
+        with self.assertRaises(MissingWaveformCalibration):
+            subvolume_spectrum(self.path, (0, 0, 0, 0), (0, 0),
+                               reserve=lambda size: nullcontext())
+
+    def test_sparse_stored_maps_open_even_when_raw_encoding_is_unsupported(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset(
+                'PeakData', (3, 1, 2, 2), chunks=(1, 1, 2, 1), dtype='float32'
+            )
+            maps[:, :, :, 0] = 1
+            f['FullSpectra/EventList'].attrs['Compression'] = 1
+            f.attrs['NbrWrites'] = '3'
+        preview = self.preview()
+        self.assertFalse(preview.requires_preparation)
+        self.assertTrue(preview.incomplete_peak_data)
+        self.s.repository.open('a', 'a.h5')
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs['NbrWrites'] = 'unknown'
+        self.assertFalse(self.preview().incomplete_peak_data)
+        self.s.repository.open('a', 'a.h5')
+
     def test_packed_waveform_reaches_maps_custom_signals_and_roi_spectra(self):
         from tofscope.science.integration import custom_peak_windows
         from tofscope.science.spectrum import subvolume_spectrum
@@ -147,7 +186,7 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.path, 'r+') as f:
             maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
                                                 chunks=(1, 1, 2, 1), dtype='float32')
-            maps[0] = 0
+            maps[0] = 99
             maps.attrs['label'] = 'ion maps'
             f['MapAlias'] = maps
             f.attrs['map'] = maps.ref
@@ -156,13 +195,14 @@ class RawPreparationTests(unittest.TestCase):
         preview = self.preview()
         self.assertTrue(preview.requires_preparation)
         self.assertTrue(preview.incomplete_peak_data)
-        with self.assertRaisesRegex(ValueError, 'Stored ion maps are incomplete'):
-            self.s.repository.open('a', 'a.h5')
+        self.s.repository.open('a', 'a.h5')
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
         with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
             maps = f['PeakData/PeakData']
             self.assertEqual(maps.id.get_num_chunks(), 6)
+            np.testing.assert_array_equal(maps[:, 0, 0, :], [[1., .5]] * 3)
+            np.testing.assert_array_equal(maps[:, 0, 1, :], [[.25, .5], [.5, .5], [.75, .5]])
             self.assertEqual(f['MapAlias'], maps)
             self.assertEqual(f[f.attrs['map']], maps)
             self.assertEqual(maps.attrs['label'], 'ion maps')

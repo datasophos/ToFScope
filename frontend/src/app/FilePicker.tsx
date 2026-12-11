@@ -221,6 +221,7 @@ export function FilePicker({
           setTimeout(() => search.current?.focus(), 0);
         }}
         onPrepared={(path) => onOpen(path, "saved")}
+        onOpenStored={() => onOpen(rawSelection.path, rawSelection.location)}
       />
     );
 

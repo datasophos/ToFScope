@@ -33,10 +33,6 @@ def inspect_file(path):
     with h5py.File(path, "r") as f:
         if "PeakData/PeakData" not in f:
             raise ValueError("This prototype requires a file containing PeakData/PeakData.")
-        from tofscope.storage.peak_coverage import incomplete_peak_data
-
-        if incomplete_peak_data(f):
-            raise ValueError("Stored ion maps are incomplete. Prepare a new copy from raw events.")
         data = f["PeakData/PeakData"]
         if data.ndim != 4:
             raise ValueError("Expected a (depth, y, x, peak) data array.")

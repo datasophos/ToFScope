@@ -112,16 +112,26 @@ def _inspect_source_once(repository, owner, relative_path, location):
     with repository.access(owner, source), h5py.File(path, 'r') as handle:
         repository.validate_layout(handle)
         incomplete = incomplete_peak_data(handle)
-        if 'PeakData/PeakData' in handle and not incomplete:
-            shape = handle['PeakData/PeakData'].shape
-            if len(shape) != 4:
+        stored = handle.get('PeakData/PeakData')
+        stored_shape = None if stored is None else stored.shape
+        if stored_shape is not None:
+            if len(stored_shape) != 4:
                 raise ValueError('Invalid integrated acquisition layout.')
-            return source, PreparationPreview(False, source.generation, shape, '', 0)
-    with raw_metadata(repository, owner, source, source.key) as (_, _, _, _, shape, _, assumptions):
-        # Admit a source copy and a worst-case frame, then check as compressed
-        # output grows instead of reserving an entire uncompressed cube.
-        needed = path.stat().st_size + int(np.prod(shape[1:])) * 8 + 64 * 1024**2
-        return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions, incomplete)
+            if not incomplete:
+                return source, PreparationPreview(False, source.generation, stored_shape, '', 0)
+    try:
+        with raw_metadata(repository, owner, source, source.key) as (_, _, _, _, shape, _, assumptions):
+            # Admit a source copy and a worst-case frame, then check as compressed
+            # output grows instead of reserving an entire uncompressed cube.
+            needed = path.stat().st_size + int(np.prod(shape[1:])) * 8 + 64 * 1024**2
+            return source, PreparationPreview(True, source.generation, shape, path.stem + '_prepared.h5', needed, assumptions, incomplete)
+    except SourceChanged:
+        raise
+    except (ValueError, TypeError, OverflowError):
+        if stored_shape is None:
+            raise
+        return source, PreparationPreview(False, source.generation, stored_shape, '', 0,
+                                          incomplete_peak_data=True)
 
 
 def _write_peak_frame(dataset, frame, values):

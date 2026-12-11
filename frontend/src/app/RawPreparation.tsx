@@ -15,10 +15,12 @@ export function RawPreparation({
   selection,
   onCancel,
   onPrepared,
+  onOpenStored,
 }: {
   selection: RawSelection;
   onCancel: () => void;
   onPrepared: (path: string) => Promise<void>;
+  onOpenStored: () => Promise<void>;
 }) {
   const { folders } = useFolderLocations();
   const [name, setName] = useState(selection.preview.suggested_filename);
@@ -131,7 +133,7 @@ export function RawPreparation({
         <p>
           <strong>{selection.name}</strong>{" "}
           {selection.preview.incomplete_peak_data
-            ? "has incomplete stored ion maps. Rebuild them from the raw events to recover the missing frames."
+            ? "has stored ion maps that may be incomplete. You can open them as stored or rebuild them from raw events."
             : "has raw events but no integrated ion maps."}{" "}
           ToFScope will integrate its {channels} peak windows across{" "}
           {frames.toLocaleString()} completed frames ({x} × {y} pixels) and open
@@ -211,6 +213,23 @@ export function RawPreparation({
           ) : (
             <>
               <button onClick={onCancel}>Back to files</button>
+              {selection.preview.incomplete_peak_data && job?.status !== "succeeded" && (
+                <button
+                  onClick={async () => {
+                    setBusy(true);
+                    setError("");
+                    try {
+                      await onOpenStored();
+                    } catch (e) {
+                      setError((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Open stored maps
+                </button>
+              )}
               {job?.status === "succeeded" && job.saved_file ? (
                 <button
                   className="primary"

@@ -11,9 +11,15 @@ def incomplete_peak_data(handle):
     if data is None or raw is None or data.ndim != 4 or raw.ndim != 3:
         return False
     writes = np.asarray(handle.attrs.get("NbrWrites", [])).ravel()
-    if writes.size != 1 or not np.isfinite(writes[0]) or not float(writes[0]).is_integer():
+    if writes.size != 1:
         return False
-    frames = int(writes[0])
+    try:
+        count = float(writes[0])
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if not count.is_integer():
+        return False
+    frames = int(count)
     if not 0 < frames <= raw.shape[0] or data.shape[1:3] != raw.shape[1:]:
         return False
     # A shorter stored array can be intentional. Look for unwritten regions

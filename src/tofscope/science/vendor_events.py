@@ -9,6 +9,10 @@ import numpy as np
 EXTRA_SCRATCH_PER_WORD = 48
 
 
+class MissingWaveformCalibration(ValueError):
+    """Packed waveform records were found without vendor calibration."""
+
+
 @dataclass(frozen=True)
 class VendorEvents:
     waveform_scale: float | None
@@ -32,7 +36,7 @@ class EventParameters:
         return iter((self.ratio, self.normalization))
 
 
-def contributions(events, ratio, normalization, vendor):
+def contributions(events, ratio, normalization, vendor, *, axis_size=None):
     """Return pixel, bin and intensity arrays for an admitted event batch."""
     words = events.samples
     lengths = events.lengths
@@ -41,6 +45,21 @@ def contributions(events, ratio, normalization, vendor):
         positions = (np.repeat(events.offsets - np.cumsum(lengths) + lengths, lengths)
                      + np.arange(lengths.sum()))
         samples = words[positions].astype(np.int64)
+        if vendor is None and words.dtype == np.uint32 and axis_size is not None:
+            # A packed header is outside the legacy timing range, but its
+            # low bits locate a sample and its payload fits inside the cell.
+            timing_limit = axis_size * ratio
+            candidates = np.flatnonzero(
+                (samples > 0xffffff) & (samples >= timing_limit)
+            )
+            for index in candidates:
+                header = int(samples[index])
+                cell = pixels[index]
+                if ((header & 0xffffff) < timing_limit
+                        and positions[index] + (header >> 24) < events.offsets[cell] + lengths[cell]):
+                    raise MissingWaveformCalibration(
+                        "Packed waveform events require vendor mass calibration metadata."
+                    )
         bins = samples // int(ratio) if vendor is None else np.trunc(samples / ratio + .5).astype(np.int64)
         return pixels, bins, None
 

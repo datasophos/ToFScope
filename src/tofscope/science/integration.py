@@ -84,7 +84,7 @@ def integrate_event_windows(events, mass_axis, clock_ratio, normalization, inter
     from tofscope.science.vendor_events import contributions
 
     batch = EventBatch(raw_samples, offsets, lengths, events.shape)
-    pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor)
+    pixels, bins, weights = contributions(batch, clock_ratio, normalization, vendor, axis_size=len(axis))
     valid = (bins >= 0) & (bins < len(axis))
     selected = valid.copy()
     selected[valid] = included[bins[valid]]

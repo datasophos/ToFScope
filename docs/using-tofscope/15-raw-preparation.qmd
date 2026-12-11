@@ -9,7 +9,7 @@ windows recorded in the file. The original acquisition remains unchanged.
 
 ## Prepare a copy
 
-ToFScope shows a preparation preview when an acquisition has raw events and its ion maps are missing or appear incomplete. If peak-map creation was interrupted, you can rebuild the maps from the raw events across all completed frames.
+When ToFScope detects unwritten regions in stored ion maps and can read the raw events, the preparation preview offers to rebuild the maps across all completed frames. You can also select **Open stored maps** to view the existing data. An interruption within a storage chunk that was already allocated may leave gaps without triggering the preview.
 
 1. Review the [number of peak windows and frames](#preparation-scope) and the [required free space](#preparation-space). Preparation can take several minutes, and the final size depends on compression.
 2. Check or change the [prepared filename](#preparation-filename) and review the displayed destination folder.

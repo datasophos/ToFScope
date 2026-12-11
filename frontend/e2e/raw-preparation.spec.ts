@@ -240,12 +240,21 @@ test("opening incomplete ion maps recommends rebuilding them from raw events", a
     .getByRole("button", { name: "◫ incomplete.h5", exact: true })
     .dblclick();
   const dialog = page.getByRole("dialog", { name: "Prepare raw acquisition" });
-  await expect(dialog).toContainText("has incomplete stored ion maps");
-  await expect(dialog).toContainText("Rebuild them from the raw events");
+  await expect(dialog).toContainText("stored ion maps that may be incomplete");
+  await expect(
+    dialog.getByRole("button", { name: "Open stored maps" }),
+  ).toBeVisible();
   await dialog
     .getByRole("button", { name: "Prepare and open", exact: true })
     .click();
   await expect(
     page.getByRole("tab", { name: "1 · incomplete_prepared.h5", exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open TOFexplorer file", exact: true })
+    .click();
+  await page.getByRole("button", { name: "▸ nested", exact: true }).dblclick();
+  await page.getByRole("button", { name: "◫ incomplete.h5", exact: true }).dblclick();
+  await dialog.getByRole("button", { name: "Open stored maps" }).click();
+  await expect(page.getByRole("tab", { name: /· incomplete\.h5$/ })).toBeVisible();
 });

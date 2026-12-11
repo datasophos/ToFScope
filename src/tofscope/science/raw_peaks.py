@@ -30,7 +30,7 @@ def integrate_peak_table(events, mass_axis, clock_ratio, normalization, windows,
     if not lengths.sum():
         return np.zeros(output_shape, dtype=np.float32)
     batch = EventBatch(raw, offsets, lengths, events.shape)
-    pixels, samples, weights = contributions(batch, clock_ratio, normalization, vendor)
+    pixels, samples, weights = contributions(batch, clock_ratio, normalization, vendor, axis_size=len(axis))
     valid = (samples >= 0) & (samples < len(axis))
     masses = axis[samples[valid]] if vendor is None else samples[valid]
     pixels = pixels[valid]
