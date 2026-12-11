@@ -46,13 +46,20 @@ def contributions(events, ratio, normalization, vendor, *, partial_vendor_calibr
         positions = (np.repeat(events.offsets - np.cumsum(lengths) + lengths, lengths)
                      + np.arange(lengths.sum()))
         samples = words[positions].astype(np.int64)
-        # With partial vendor metadata, high bits make the encoding
-        # ambiguous. Legacy sources without that metadata keep timestamp
-        # decoding and its usual out-of-range filtering.
-        if partial_vendor_calibration and words.dtype == np.uint32 and np.any(samples > 0xffffff):
-            raise MissingWaveformCalibration(
-                "Packed waveform events require vendor mass calibration metadata."
-            )
+        if partial_vendor_calibration and words.dtype == np.uint32:
+            for index in np.flatnonzero(samples > 0xffffff):
+                start = positions[index] + 1
+                stop = start + (samples[index] >> 24)
+                pixel = pixels[index]
+                if stop > events.offsets[pixel] + lengths[pixel]:
+                    continue
+                # Ordinary small timestamps decode as subnormal float32
+                # values. Require a payload consistent with waveform words.
+                magnitude = words[start:stop] & 0x7fffffff
+                if np.all((magnitude == 0) | (magnitude >= 0x00800000)):
+                    raise MissingWaveformCalibration(
+                        "Packed waveform events require vendor mass calibration metadata."
+                    )
         bins = samples // int(ratio) if vendor is None else np.trunc(samples / ratio + .5).astype(np.int64)
         return pixels, bins, None
 

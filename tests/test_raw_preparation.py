@@ -76,6 +76,21 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(target, 'r') as f:
             np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0, 0], [1., .5])
 
+    def test_partial_calibration_preserves_legacy_timestamp_outliers(self):
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs.attrs['MassCalibMode'] = 0
+            raw = fs['EventList']
+            outlier = np.uint32((1 << 24) | 4)
+            # The first outlier precedes a normal timestamp. The last
+            # outlier has no payload before the next pixel starts.
+            raw[0, 0, 0] = np.r_[outlier, raw[0, 0, 0], outlier]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0], [[1., .5], [.25, .5]])
+
     def test_packed_waveform_with_missing_clock_and_calibration_fails_preparation(self):
         with h5py.File(self.path, 'r+') as f:
             fs = f['FullSpectra']
