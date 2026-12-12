@@ -31,7 +31,16 @@ export async function saveCoverage(context: BrowserContext) {
   }
 }
 
-export const test = base.extend({
+export const test = base.extend<{ cleanupAnalyses: void }>({
+  cleanupAnalyses: [async ({ request }, runFixture) => {
+    await runFixture();
+    // This closes every owner's analyses, so the shared test server requires one worker.
+    // Only the disposable local test server provides this endpoint.
+    if (!process.env.TOFSCOPE_TEST_URL) {
+      const response = await request.post("http://127.0.0.1:18764/test/close-analyses");
+      if (!response.ok()) throw new Error(`Test analysis cleanup failed: ${response.status()}`);
+    }
+  }, { auto: true }],
   context: async ({ context }, runFixture) => {
     await attachCoverage(context);
     await runFixture(context);
