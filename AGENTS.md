@@ -29,6 +29,8 @@ Preserve the physical aspect ratio of scientific images and spatial projections 
 
 Run the focused test closest to a change, then the relevant broader suite. Scientific changes should preserve original-resolution calculations and include numerical assertions. UI behavior changes should include frontend or browser coverage when practical. The README lists full source, distribution, and container checks.
 
+Every pull request must reach 100% patch coverage for changed executable code. Check both lines and branches in the relevant local Python, frontend unit, and browser coverage reports. Add tests for any uncovered lines or branches, including lines reported as partial. Confirm 100% patch coverage in Codecov before merging when the PR changes executable code.
+
 ## Release Notes
 
 Document significant changes in `docs/release-notes/unreleased.md`. Create the file if it does not exist. Describe changes in user-facing terms. Phrase release notes as changes, such as "ToFScope now supports..." or "Added...", rather than primarily as instructions. Use personal pronouns like "you can" rather than "users can".
