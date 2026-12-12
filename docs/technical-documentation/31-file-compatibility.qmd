@@ -8,11 +8,11 @@ ToFScope reads acquisitions from the *TOFWERK* *TOFexplorer*[^trademark] softwar
 These files may contain stored ion maps or raw events, depending on the analysis history in the vendor software.
 For files with supported raw events and missing or incomplete ion maps, the [preparation](../using-tofscope/15-raw-preparation.qmd) process creates
 a new copy with integrated peak data while retaining raw events and metadata.
-Legacy timestamp files with missing timing or channel metadata require explicit acknowledgment of reconstruction assumptions.
+Timestamp files with missing timing or channel metadata require explicit acknowledgment of reconstruction assumptions.
 Vendor-calibrated files require their timing and normalization metadata.
-Without full vendor calibration, ToFScope can still reconstruct legacy timestamps. For unsigned 32-bit event lists,
+Without full vendor calibration, ToFScope can still reconstruct timestamps. For unsigned 32-bit event lists,
 reconstruction stops with a calibration error when an apparent waveform contains nonzero amplitudes outside the ordinary
-timestamp range. Legacy files with outliers that match this pattern may also trigger the error. A zero-only payload is
+timestamp range. Timestamp files with outliers that match this pattern may also trigger the error. A zero-only payload is
 ambiguous and falls back to timestamp decoding.
 
 ## Tested acquisition hardware

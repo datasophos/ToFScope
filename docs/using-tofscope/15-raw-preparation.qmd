@@ -28,7 +28,7 @@ The preparation preview appears when an acquisition has raw events and no stored
 </figure>
 ```
 
-The prepared copy retains raw events and metadata. If a legacy timestamp file lacks timing or channel metadata, the preview
+The prepared copy retains raw events and metadata. If a timestamp file lacks timing or channel metadata, the preview
 describes the fallback assumptions. You can check them against your acquisition settings before preparing a copy.
 Vendor-calibrated files require the original timing and normalization metadata. Waveform samples also require the single-ion
 signal calibration.

@@ -1,7 +1,7 @@
 """Small, read-only Tofwerk data layer, independent of the notebook UI.
 
 Direct HDF5 access keeps reads bounded to a channel or a raw depth slice.
-Legacy timing defaults follow RosettaSciIO. Vendor calibration metadata
+Fallback timing defaults follow RosettaSciIO. Vendor calibration metadata
 enables decoding of packed timestamps and waveforms.
 """
 import re
@@ -93,7 +93,7 @@ def integration_parameters(f, *, reader_defaults=False, vendor=False):
         if scalar(raw.attrs.get("Compression", 0)) != 0:
             raise ValueError("Compressed raw event lists are unsupported.")
         calibration = ("MassCalibMode", "MassCalibration a", "MassCalibration b")
-        # Legacy timestamp files can carry individual calibration attributes.
+        # Timestamp files can carry some calibration attributes without the full set.
         if all(key in fs for key in calibration):
             if h5py.check_dtype(vlen=raw.dtype) != np.dtype("uint32"):
                 raise ValueError("Packed raw events require variable-length uint32 words.")

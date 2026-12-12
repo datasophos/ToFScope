@@ -60,13 +60,13 @@ class RawPreparationTests(unittest.TestCase):
             f['FullSpectra'].attrs['MassCalibration b'] = [0.]
         self.assertEqual(self.preview().shape, (3, 1, 2, 2))
 
-    def test_partial_vendor_calibration_preserves_legacy_preparation(self):
+    def test_partial_vendor_calibration_allows_timestamp_preparation(self):
         with h5py.File(self.path, 'r+') as f:
             f['FullSpectra'].attrs['MassCalibMode'] = 0
         done = self.s.jobs.wait('a', self.submit().id, 5)
         self.assertEqual(done.status, 'succeeded', done.safe_error)
 
-    def test_legacy_timestamp_outlier_does_not_block_preparation(self):
+    def test_timestamp_outlier_does_not_block_preparation(self):
         with h5py.File(self.path, 'r+') as f:
             raw = f['FullSpectra/EventList']
             raw[0, 0, 0] = np.r_[np.uint32((1 << 24) | 4), raw[0, 0, 0]]
@@ -76,7 +76,7 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(target, 'r') as f:
             np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0, 0], [1., .5])
 
-    def test_partial_calibration_preserves_legacy_timestamp_outliers(self):
+    def test_partial_calibration_allows_timestamp_preparation_with_outliers(self):
         with h5py.File(self.path, 'r+') as f:
             fs = f['FullSpectra']
             fs.attrs['MassCalibMode'] = 0
