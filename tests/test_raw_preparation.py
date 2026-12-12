@@ -2,6 +2,7 @@ import hashlib
 import os
 import shutil
 import unittest
+from contextlib import nullcontext
 from dataclasses import replace
 from threading import Event
 from unittest.mock import patch
@@ -50,6 +51,305 @@ class RawPreparationTests(unittest.TestCase):
         self.assertEqual(self.s.jobs.jobs, {})
         self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), self.digest)
 
+    def test_vendor_raster_metadata_uses_column_count(self):
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs.update(NbrSegments=[2], NbrBlocks=[2], NbrMemories=[1], NbrCubes=[1])
+            f['FullSpectra'].attrs.update(MassCalibMode=[0], SampleInterval=[1e-9],
+                                          ClockPeriod=[6.25e-11])
+            f['FullSpectra'].attrs['MassCalibration a'] = [1.]
+            f['FullSpectra'].attrs['MassCalibration b'] = [0.]
+        self.assertEqual(self.preview().shape, (3, 1, 2, 2))
+
+    def test_partial_vendor_calibration_allows_timestamp_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            f['FullSpectra'].attrs['MassCalibMode'] = 0
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+
+    def test_timestamp_outlier_does_not_block_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            raw = f['FullSpectra/EventList']
+            raw[0, 0, 0] = np.r_[np.uint32((1 << 24) | 4), raw[0, 0, 0]]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0, 0], [1., .5])
+
+    def test_partial_calibration_allows_timestamp_preparation_with_outliers(self):
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs.attrs['MassCalibMode'] = 0
+            raw = fs['EventList']
+            outlier = np.uint32((1 << 24) | 4)
+            # The first outlier precedes a valid zero timestamp. The last
+            # outlier is at the end of the cell.
+            raw[0, 0, 0] = np.r_[outlier, np.uint32(0), raw[0, 0, 0], outlier]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            np.testing.assert_array_equal(f['PeakData/PeakData'][0, 0], [[1., .5], [.25, .5]])
+
+    def test_packed_waveform_with_missing_clock_and_calibration_fails_preparation(self):
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs.attrs['MassCalibMode'] = 0
+            del fs.attrs['ClockPeriod']
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 8000), np.array([8.0], dtype='float32').view('uint32')
+            ]
+        job = self.s.preparations.submit(
+            'a', 'a.h5', 'acquisition', self.preview().generation, 'prepared.h5',
+            accept_assumptions=True,
+        )
+        done = self.s.jobs.wait('a', job.id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertIn('require vendor mass calibration', done.safe_error)
+
+    def test_packed_waveform_with_missing_calibration_fails_preparation(self):
+        from tofscope.science.integration import custom_peak_windows
+        from tofscope.science.spectrum import subvolume_spectrum
+        from tofscope.science.vendor_events import MissingWaveformCalibration
+
+        with h5py.File(self.path, 'r+') as f:
+            fs = f['FullSpectra']
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 4), np.array([8.0], dtype='float32').view('uint32')
+            ]
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertIn('require vendor mass calibration', done.safe_error)
+        with h5py.File(self.path, 'r+') as f:
+            f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2), dtype='float32')
+        with self.assertRaises(MissingWaveformCalibration):
+            custom_peak_windows(self.path, [(1., 3.)], 0, 0)
+        with self.assertRaises(MissingWaveformCalibration):
+            subvolume_spectrum(self.path, (0, 0, 0, 0), (0, 0),
+                               reserve=lambda size: nullcontext())
+
+    def test_sparse_stored_maps_open_even_when_raw_encoding_is_unsupported(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset(
+                'PeakData', (3, 1, 2, 2), chunks=(1, 1, 2, 1), dtype='float32'
+            )
+            maps[:, :, :, 0] = 1
+            f['FullSpectra/EventList'].attrs['Compression'] = 1
+            f.attrs['NbrWrites'] = '3'
+        preview = self.preview()
+        self.assertFalse(preview.requires_preparation)
+        self.assertTrue(preview.incomplete_peak_data)
+        self.s.repository.open('a', 'a.h5')
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs['NbrWrites'] = 'unknown'
+        self.assertFalse(self.preview().incomplete_peak_data)
+        self.s.repository.open('a', 'a.h5')
+
+    def test_sparse_stored_maps_open_when_raw_metadata_is_invalid(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset(
+                'PeakData', (3, 1, 2, 2), chunks=(1, 1, 2, 1), dtype='float32'
+            )
+            maps[:, :, :, 0] = 1
+
+        for group, key, value in (
+            ('FullSpectra', 'ClockPeriod', 0),
+            ('FullSpectra', 'ClockPeriod', np.empty(0)),
+            ('/', 'NbrSegments', np.empty(0)),
+            ('FullSpectra/EventList', 'Compression', np.empty(0)),
+        ):
+            with self.subTest(group=group, key=key, value=value):
+                with h5py.File(self.path, 'r+') as f:
+                    attrs = f[group].attrs
+                    present = key in attrs
+                    previous = attrs.get(key)
+                    attrs[key] = value
+                try:
+                    preview = self.preview()
+                    self.assertFalse(preview.requires_preparation)
+                    self.assertTrue(preview.incomplete_peak_data)
+                    self.s.repository.open('a', 'a.h5')
+                finally:
+                    with h5py.File(self.path, 'r+') as f:
+                        attrs = f[group].attrs
+                        if present:
+                            attrs[key] = previous
+                        else:
+                            del attrs[key]
+
+    def test_packed_waveform_reaches_maps_custom_signals_and_roi_spectra(self):
+        from tofscope.science.integration import custom_peak_windows
+        from tofscope.science.spectrum import subvolume_spectrum
+
+        window = (3.0, 3.9)
+        with h5py.File(self.path, 'r+') as f:
+            f.attrs.update(NbrSegments=2, NbrWaveforms=2, NbrBlocks=1, NbrMemories=1, NbrCubes=1)
+            f["TimingData"].attrs["SegIlf"] = 2
+            fs = f['FullSpectra']
+            fs.attrs.update(MassCalibMode=0, SampleInterval=2e-9, ClockPeriod=1e-9)
+            fs.attrs['MassCalibration a'] = 1.0
+            fs.attrs['MassCalibration b'] = 0.0
+            fs.attrs['Single Ion Signal'] = 2.0
+            fs['MassAxis'][:] = np.arange(6) ** 2
+            fs['EventList'][0, 0, 0] = np.r_[
+                np.uint32((1 << 24) | 4), np.array([8.0], dtype='float32').view('uint32')
+            ]
+            table = f['PeakData/PeakTable']
+            record = table[0]
+            record['lower integration limit'], record['upper integration limit'] = window
+            table[0] = record
+
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as f:
+            self.assertEqual(f['PeakData/PeakData'][0, 0, 0, 0], 8)
+        signals = custom_peak_windows(target, [window], 0, 0)
+        self.assertEqual(signals[0, 0, 0], 0)
+        inclusive = custom_peak_windows(target, [(3.9, 4.0)], 0, 0)
+        self.assertEqual(inclusive[0, 0, 0], 8)
+        spectrum = subvolume_spectrum(target, (0, 0, 0, 0), (0, 0),
+                                      reserve=lambda size: nullcontext())
+        np.testing.assert_array_equal(spectrum, [0, 0, 8, 0, 0, 0])
+
+    def test_allocated_zero_peak_maps_are_complete(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (3, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:] = 0
+        self.assertFalse(self.preview().requires_preparation)
+
+    def test_spare_frame_chunks_do_not_hide_missing_completed_chunks(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:2] = 0
+            maps[3] = 0
+        self.assertTrue(self.preview().incomplete_peak_data)
+        with patch('tofscope.storage.peak_coverage.supports_chunk_iteration', return_value=False) as supports:
+            self.assertTrue(self.preview().incomplete_peak_data)
+            supports.assert_called_once()
+
+    def test_incomplete_map_preview_propagates_capacity_errors(self):
+        from tofscope.application.analyses import CapacityError
+
+        with h5py.File(self.path, 'r+') as f:
+            f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                         chunks=(1, 1, 2, 1), dtype='float32')
+        with (
+            patch.object(self.s.repository.budget, 'reserve',
+                         side_effect=CapacityError('Please retry')),
+            self.assertRaisesRegex(CapacityError, 'Please retry'),
+        ):
+            self.preview()
+
+    def test_missing_spare_chunks_do_not_trigger_reconstruction(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[:3] = 0
+        with patch('tofscope.storage.peak_coverage.supports_chunk_iteration', return_value=False):
+            self.assertFalse(self.preview().requires_preparation)
+
+    def test_indeterminate_peak_coverage_does_not_trigger_reconstruction(self):
+        for writes, width, fill in ((2.5, 2, 0), (5, 2, 0), (3, 3, 0), (3, 2, 1)):
+            with self.subTest(writes=writes, width=width, fill=fill):
+                with h5py.File(self.path, 'r+') as f:
+                    group = f['PeakData']
+                    if 'PeakData' in group:
+                        del group['PeakData']
+                    group.create_dataset('PeakData', (4, 1, width, 2),
+                                         chunks=(1, 1, width, 1), dtype='float32', fillvalue=fill)
+                    f.attrs['NbrWrites'] = writes
+                preview = self.preview()
+                self.assertFalse(preview.requires_preparation)
+                self.assertFalse(preview.incomplete_peak_data)
+
+    def test_raw_only_preview_rejects_unsupported_compression(self):
+        with h5py.File(self.path, 'r+') as f:
+            f['FullSpectra/EventList'].attrs['Compression'] = 1
+        with self.assertRaisesRegex(ValueError, 'Compressed raw event lists'):
+            self.preview()
+
+    def test_preparation_rejects_incorrect_written_values(self):
+        def write_incorrect_frame(dataset, frame, values):
+            dataset[frame] = values + 1
+
+        with patch('tofscope.storage.raw_preparation._write_peak_frame', side_effect=write_incorrect_frame):
+            done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertFalse(list(self.s.saves.files.owner_root('a').iterdir()))
+
+    def test_rebuild_preserves_full_region_of_shorter_map(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (2, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            space = maps.id.get_space()
+            try:
+                f.attrs['whole_original_map'] = h5py.h5r.create(
+                    f.id, maps.name.encode(), h5py.h5r.DATASET_REGION, space
+                )
+            finally:
+                space.close()
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
+            maps = f['PeakData/PeakData']
+            self.assertEqual(maps.shape[0], 3)
+            np.testing.assert_array_equal(maps[f.attrs['whole_original_map']], maps[:2])
+
+    def test_missing_completed_frame_metadata_leaves_coverage_indeterminate(self):
+        with h5py.File(self.path, 'r+') as f:
+            del f.attrs['NbrWrites']
+            f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                         chunks=(1, 1, 2, 1), dtype='float32')
+        self.assertFalse(self.preview().requires_preparation)
+
+    def test_large_peak_frame_preserves_channel_planes_on_disk(self):
+        from tofscope.storage.raw_preparation import _write_peak_frame
+
+        shape = (512, 512, 32)
+        values = np.empty(shape, dtype='float32')
+        pixel = np.arange(512 * 512, dtype='float32').reshape(shape[:2])
+        values[:] = pixel[..., None] + np.arange(shape[-1], dtype='float32')
+        target = self.path.parent / 'large.h5'
+        with h5py.File(target, 'w') as f:
+            maps = f.create_dataset('maps', (2, *shape), dtype='float32',
+                                    chunks=(1, *shape[:2], 1), compression='gzip')
+            _write_peak_frame(maps, 1, values)
+        with h5py.File(target, 'r') as f:
+            self.assertEqual(f['maps'].id.get_num_chunks(), shape[-1])
+            np.testing.assert_array_equal(f['maps'][1], values)
+
+    def test_incomplete_stored_maps_are_rebuilt_in_a_copy(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            maps[0] = 99
+            maps.attrs['label'] = 'ion maps'
+            f['MapAlias'] = maps
+            f.attrs['map'] = maps.ref
+            f.attrs['valid_region'] = maps.regionref[0:2, :, :, :]
+            f.attrs['spare_region'] = maps.regionref[3:, :, :, :]
+        preview = self.preview()
+        self.assertTrue(preview.requires_preparation)
+        self.assertTrue(preview.incomplete_peak_data)
+        self.s.repository.open('a', 'a.h5')
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
+            maps = f['PeakData/PeakData']
+            self.assertEqual(maps.id.get_num_chunks(), 6)
+            np.testing.assert_array_equal(maps[:, 0, 0, :], [[1., .5]] * 3)
+            np.testing.assert_array_equal(maps[:, 0, 1, :], [[.25, .5], [.5, .5], [.75, .5]])
+            self.assertEqual(f['MapAlias'], maps)
+            self.assertEqual(f[f.attrs['map']], maps)
+            self.assertEqual(maps.attrs['label'], 'ion maps')
+            np.testing.assert_array_equal(maps[f.attrs['valid_region']], maps[:2])
+            self.assertFalse(f.attrs['spare_region'])
+        with h5py.File(self.path, 'r') as f:
+            self.assertEqual(f['PeakData/PeakData'].id.get_num_chunks(), 2)
+
     def test_initial_inspection_retries_a_first_read_identity_change(self):
         from tofscope.storage import raw_preparation
         original = raw_preparation.h5py.File
@@ -86,8 +386,9 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.path, 'r+') as f:
             del f['FullSpectra'].attrs['ClockPeriod']
             del f.attrs['Configuration File Contents']
+            del f.attrs['NbrWaveforms']
         p = self.preview()
-        self.assertEqual(len(p.assumptions), 2)
+        self.assertEqual(len(p.assumptions), 3)
         with self.assertRaises(ValueError): self.submit()
         job = self.s.preparations.submit('a', 'a.h5', 'acquisition', p.generation, 'assumed.h5', accept_assumptions=True)
         done = self.s.jobs.wait('a', job.id, 5)
@@ -97,11 +398,12 @@ class RawPreparationTests(unittest.TestCase):
             import json
 
             from tofscope.storage.explorer import integration_parameters
-            self.assertEqual(integration_parameters(f), (1, 2))
+            self.assertEqual(integration_parameters(f), (1, 1))
             self.assertEqual(json.loads(f['ToFScope/Preparation'].attrs['assumptions']), list(p.assumptions))
         with h5py.File(self.path, 'r') as f:
             self.assertNotIn('ClockPeriod', f['FullSpectra'].attrs)
             self.assertNotIn('Configuration File Contents', f.attrs)
+            self.assertNotIn('NbrWaveforms', f.attrs)
 
     def test_reader_defaults_do_not_decode_unrelated_attributes(self):
         from types import SimpleNamespace
@@ -141,6 +443,29 @@ class RawPreparationTests(unittest.TestCase):
         self.assertFalse(self.s.preparations.inspect('a', done.saved_file.id, 'saved').requires_preparation)
         self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), self.digest)
         self.assertEqual(self.s.cache.budget.users.get('a', 0), 0)
+
+    def test_preparation_reads_each_raw_frame_once_and_preserves_spare_events(self):
+        from tofscope.storage import bounded_events, raw_preparation
+
+        original = bounded_events.admitted_events
+        frames = []
+
+        def track(dataset, frame, reserve):
+            frames.append(frame)
+            return original(dataset, frame, reserve)
+
+        with patch.object(raw_preparation, 'admitted_events', side_effect=track):
+            done = self.s.jobs.wait('a', self.submit().id, 5)
+
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        self.assertEqual(frames, [0, 1, 2, 3])
+        target = self.s.saves.files.path('a', done.saved_file.id)
+        with h5py.File(target, 'r') as output, h5py.File(self.path, 'r') as source:
+            self.assertEqual(output['PeakData/PeakData'].shape[0], 3)
+            for cell in np.ndindex(source['FullSpectra/EventList'].shape):
+                np.testing.assert_array_equal(
+                    output['FullSpectra/EventList'][cell], source['FullSpectra/EventList'][cell]
+                )
 
     def test_source_changes_and_name_collisions_are_rejected(self):
         p = self.preview()
@@ -347,15 +672,15 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
             self.assertEqual(f.attrs['notes'], 'Platinum α — measurement')
 
-    def test_cancellation_during_compact_copy_leaves_no_result(self):
-        from tofscope.storage import compact_copy
-        original = compact_copy.write_events
+    def test_cancellation_during_raw_copy_leaves_no_result(self):
+        from tofscope.storage import raw_preparation
+        original = raw_preparation.write_events
         entered, release = Event(), Event()
         self.addCleanup(release.set)
         def pause(*args, **kwargs):
             entered.set(); release.wait(3)
             return original(*args, **kwargs)
-        with patch.object(compact_copy, 'write_events', side_effect=pause):
+        with patch.object(raw_preparation, 'write_events', side_effect=pause):
             job = self.submit()
             self.assertTrue(entered.wait(2))
             self.s.jobs.cancel('a', job.id)

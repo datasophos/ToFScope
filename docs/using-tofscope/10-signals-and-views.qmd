@@ -178,7 +178,12 @@ Select a region on the ion map and a frame or frame range under **Viewing depths
 
 Use the mass spectrum **CSV** button to download the displayed total sum or ROI spectrum. The file begins with metadata rows prefixed by `#`, followed by a blank row and the `m/z,intensity` table. The metadata identifies the acquisition, export time in UTC, and spectrum type. For an ROI spectrum, it also records the pixel and frame bounds used in the calculation, even if your current selection has since changed. When importing the file, skip the metadata and blank rows to read the numerical table. The export includes every original mass bin regardless of plot zoom or log scale.
 
-The calculation reads the selected pixels and inclusive frame range from the raw event list. Each nonnegative event timestamp is divided by the integer sample-to-clock ratio and rounded down to its original mass-axis bin; timestamps outside the axis are excluded. Counts are summed across selected pixels and frames, then divided by the number of acquisition waveforms times the number of active recording channels. There is no averaging by ROI area or number of frames. The acquisition-wide spectrum is the vendor-provided sum and may use different processing.
+Depending on the acquisition hardware, ToFScope calculates the ROI spectrum
+from either timestamps or waveforms present in the raw data.
+It sums the selected pixels and frames without averaging. The total sum spectrum
+comes directly from the vendor's acquisition data file and may use different
+processing. The [file compatibility guide](../technical-documentation/31-file-compatibility.qmd)
+lists the tested hardware and supported raw formats.
 
 
 ### Using plot controls

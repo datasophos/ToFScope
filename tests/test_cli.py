@@ -13,6 +13,58 @@ from tofscope.config import load_settings
 
 
 class CLITests(unittest.TestCase):
+    def test_print_url_starts_service_without_opening_browser(self):
+        with tempfile.TemporaryDirectory() as d, socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+            probe.close()
+            runtime = Path(d) / "runtime"
+            output = io.StringIO()
+
+            def serve(*, sockets):
+                credential = json.loads((runtime / "launch.json").read_text())
+                self.assertIn(
+                    credential["url"] + "/#bootstrap=" + credential["secret"],
+                    output.getvalue(),
+                )
+
+            with (
+                patch("tofscope.cli.asset_status"),
+                patch("tofscope.cli.create_app"),
+                patch("tofscope.cli.uvicorn.Config"),
+                patch("tofscope.cli.uvicorn.Server") as server,
+                patch("tofscope.cli.webbrowser.open") as browser,
+                redirect_stdout(output),
+            ):
+                server.return_value.run.side_effect = serve
+                self.assertEqual(
+                    main([
+                        "--data-root", d, "--runtime-dir", str(runtime),
+                        "--port", str(port), "--print-url",
+                    ]),
+                    0,
+                )
+                browser.assert_not_called()
+
+    def test_print_url_is_rejected_by_doctor(self):
+        error = io.StringIO()
+        with redirect_stderr(error), self.assertRaises(SystemExit) as exc:
+            main(["doctor", "--print-url"])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertIn("--print-url is only available when starting the service", error.getvalue())
+
+    def test_proxy_mode_rejects_printing_bootstrap_credentials(self):
+        with tempfile.TemporaryDirectory() as d:
+            config = Path(d) / "config.toml"
+            config.write_text('[tofscope]\ntrusted_proxies = ["127.0.0.1"]\n')
+            out, error = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(error):
+                status = main(["serve", "--mode", "proxy", "--data-root", d,
+                               "--config", str(config), "--print-url"])
+            self.assertNotEqual(status, 0)
+            self.assertIn("--print-url is only available in local mode", error.getvalue())
+            self.assertNotIn("#bootstrap=", out.getvalue())
+
     def test_service_starts_without_fchmod(self):
         from tofscope.cli import run_service
         from tofscope.config import Settings

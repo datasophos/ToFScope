@@ -9,7 +9,7 @@ windows recorded in the file. The original acquisition remains unchanged.
 
 ## Prepare a copy
 
-When you open a raw acquisition without ion maps, ToFScope shows a preparation preview before starting:
+The preparation preview appears when an acquisition has raw events and no stored ion maps. When ToFScope detects unwritten regions in stored ion maps, it shows a warning. You can select **Open stored maps** to view the existing data, or rebuild the maps across all completed frames when the raw events are supported. An interruption within a storage chunk that was already allocated may leave gaps without triggering the warning.
 
 1. Review the [number of peak windows and frames](#preparation-scope) and the [required free space](#preparation-space). Preparation can take several minutes, and the final size depends on compression.
 2. Check or change the [prepared filename](#preparation-filename) and review the displayed destination folder.
@@ -28,9 +28,10 @@ When you open a raw acquisition without ion maps, ToFScope shows a preparation p
 </figure>
 ```
 
-The prepared copy retains raw events and metadata. If the file lacks timing or channel metadata, the preview describes the
-fallback assumptions; continue only if they are appropriate for the acquisition, because incorrect assumptions can produce
-incorrect counts.
+The prepared copy retains raw events and metadata. If a timestamp file lacks timing or channel metadata, the preview
+describes the fallback assumptions. You can check them against your acquisition settings before preparing a copy.
+Vendor-calibrated files require the original timing and normalization metadata. Waveform samples also require the single-ion
+signal calibration.
 
 ## Understand the limits
 

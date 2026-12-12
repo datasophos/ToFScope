@@ -13,6 +13,7 @@ from tofscope.application.models import SignalSnapshot
 from tofscope.application.signals import get_signal, normalize_view, valid_name
 from tofscope.science.integration import canonical_intervals
 from tofscope.science.signals import SignalRecipe
+from tofscope.science.vendor_events import MissingWaveformCalibration
 from tofscope.storage.saved_files import SavedFile
 
 TERMINAL = {"succeeded", "failed", "cancelled", "obsolete"}
@@ -315,7 +316,7 @@ class JobService:
                         if "changed" in str(exc).lower()
                         else "failed",
                         safe_error=("Spectrum calculation failed; check raw events, calibration and frame range." if j.snapshot.kind == "spectrum" else "Isotope measurement failed; check source, coverage and memory limits." if j.snapshot.kind == "measurement" else "Preparing raw data failed; check free space, source/calibration and output name." if j.snapshot.kind == "preparation" else "Saving failed; check free space, output name and current analysis revision." if j.snapshot.kind == "save" else "Integration failed; check source/calibration or narrow the frame range.")
-                        if not isinstance(exc, CapacityError)
+                        if not isinstance(exc, (CapacityError, MissingWaveformCalibration))
                         else str(exc),
                     )
             finally:

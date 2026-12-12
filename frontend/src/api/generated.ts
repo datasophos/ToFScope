@@ -1352,6 +1352,11 @@ export interface components {
       assumptions: string[];
       /** Generation */
       generation: string;
+      /**
+       * Incomplete Peak Data
+       * @default false
+       */
+      incomplete_peak_data: boolean;
       /** Required Bytes */
       required_bytes: number;
       /** Requires Preparation */

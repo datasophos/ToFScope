@@ -51,6 +51,17 @@ The second command opens the running service on the same computer. A randomly ge
 protects the local web server. The runtime folder and launch address should remain private. If you switch browsers or
 access expires after 24 hours, the service needs to be restarted before it can be opened again.
 
+To choose a browser or private window yourself, you can start the service and print a one-time link instead of opening the window automatically:
+
+```sh
+tofscope serve --data-root /path/to/acquisitions --print-url
+```
+
+The `--print-url` option does not open a browser. You can paste the printed link into the window you want to use.
+The link grants access to the service and can establish one new session, so keep terminal output containing it private.
+To run another instance at the same time, give each instance a different `--port` and `--runtime-dir` and use separate
+browser profiles. Instances accessing the same acquisitions must share the same `--lock-dir`.
+
 ## Self-hosted service
 
 *Self-hosted, multi-user deployment is under development and will be documented

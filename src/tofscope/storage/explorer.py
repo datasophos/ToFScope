@@ -1,8 +1,8 @@
 """Small, read-only Tofwerk data layer, independent of the notebook UI.
 
-Direct HDF5 access keeps the prototype's reads bounded to a channel or a raw
-depth slice. Raw reconstruction follows the TDC mapping and per-waveform /
-active-channel normalization used by RosettaSciIO's Tofwerk reader.
+Direct HDF5 access keeps reads bounded to a channel or a raw depth slice.
+Fallback timing defaults follow RosettaSciIO. Vendor calibration metadata
+enables decoding of packed timestamps and waveforms.
 """
 import re
 from functools import lru_cache
@@ -20,7 +20,10 @@ DEFAULT_FILE = (
 
 
 def scalar(value):
-    return np.asarray(value).reshape(-1)[0].item()
+    values = np.asarray(value).reshape(-1)
+    if not values.size:
+        raise ValueError("Expected a scalar metadata value, got an empty array.")
+    return values[0].item()
 
 
 def decode(value):
@@ -80,9 +83,41 @@ def integrate_events(events, mass_axis, clock_ratio, normalization, low, high):
     return integrate_event_windows(events,mass_axis,clock_ratio,normalization,[(low,high)])
 
 
-def integration_parameters(f, *, reader_defaults=False):
+def integration_parameters(f, *, reader_defaults=False, vendor=False):
     fs = f['FullSpectra'].attrs
     root = f.attrs
+    if vendor:
+        from tofscope.science.vendor_events import EventParameters, VendorEvents
+
+        raw = f["FullSpectra/EventList"]
+        if scalar(raw.attrs.get("Compression", 0)) != 0:
+            raise ValueError("Compressed raw event lists are unsupported.")
+        calibration = ("MassCalibMode", "MassCalibration a", "MassCalibration b")
+        # Timestamp files can carry some calibration attributes without the full set.
+        if all(key in fs for key in calibration):
+            if h5py.check_dtype(vlen=raw.dtype) != np.dtype("uint32"):
+                raise ValueError("Packed raw events require variable-length uint32 words.")
+            try:
+                mode, a, b = (scalar(fs[key]) for key in calibration)
+                interval = scalar(fs["SampleInterval"])
+                period = scalar(fs["ClockPeriod"])
+                factors = [scalar(root[key]) for key in
+                           ("NbrWaveforms", "NbrBlocks", "NbrMemories", "NbrCubes")]
+            except KeyError as exc:
+                raise ValueError("Raw vendor calibration or timing metadata is incomplete.") from exc
+            timing = f.get("TimingData")
+            seg_ilf = scalar(timing.attrs.get("SegIlf", 1)) if timing is not None else 1
+            if (mode != 0 or not np.isfinite([a, b, interval, period, seg_ilf, *factors]).all()
+                    or min(a, interval, period, seg_ilf, *factors) <= 0 or interval < period):
+                raise ValueError("Unsupported raw mass calibration or timing metadata.")
+            normalization = float(np.prod(factors, dtype=float) / seg_ilf)
+            ion = scalar(fs.get("Single Ion Signal", 0))
+            scale = interval * 1e9 / (ion * normalization) if np.isfinite(ion) and ion > 0 else None
+            return EventParameters(interval / period, normalization, VendorEvents(scale, a, b))
+        return EventParameters(
+            *integration_parameters(f, reader_defaults=reader_defaults),
+            detect_uncalibrated_waveforms=True,
+        )
     if reader_defaults:
         fs = {key: fs[key] for key in ('SampleInterval', 'ClockPeriod') if key in fs}
         root = {key: root[key] for key in ('NbrWaveforms', 'Configuration File Contents') if key in root}
@@ -96,7 +131,10 @@ def integration_parameters(f, *, reader_defaults=False):
     required = ('SampleInterval', 'ClockPeriod')
     if any(k not in fs for k in required) or 'NbrWaveforms' not in root:
         raise ValueError('Raw reintegration requires timing and NbrWaveforms metadata.')
-    ratio = float(scalar(fs['SampleInterval'])) / float(scalar(fs['ClockPeriod']))
+    period = float(scalar(fs['ClockPeriod']))
+    if not np.isfinite(period) or period <= 0:
+        raise ValueError('Raw clock period must be finite and positive.')
+    ratio = float(scalar(fs['SampleInterval'])) / period
     if not np.isfinite(ratio) or ratio < 1 or not np.isclose(ratio, round(ratio), rtol=1e-5):
         raise ValueError('Unsupported noninteger TDC/sample clock ratio.')
     ini = decode(root.get('Configuration File Contents', b''))

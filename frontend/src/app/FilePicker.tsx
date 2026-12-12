@@ -138,7 +138,7 @@ export function FilePicker({
         relative_path: entry.path,
         location,
       });
-      if (preview.requires_preparation) {
+      if (preview.requires_preparation || preview.incomplete_peak_data) {
         setRawSelection({
           name: entry.name,
           path: entry.path,
@@ -221,6 +221,7 @@ export function FilePicker({
           setTimeout(() => search.current?.focus(), 0);
         }}
         onPrepared={(path) => onOpen(path, "saved")}
+        onOpenStored={() => onOpen(rawSelection.path, rawSelection.location)}
       />
     );
 

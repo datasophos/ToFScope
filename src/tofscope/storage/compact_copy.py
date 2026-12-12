@@ -4,7 +4,6 @@ from contextlib import ExitStack
 import h5py
 import numpy as np
 
-from tofscope.storage.bounded_events import admitted_events, write_events
 from tofscope.storage.saved_files import COPY_BYTES
 
 # Attributes are metadata, not unbounded acquisition payloads. HDF5 attribute
@@ -29,6 +28,17 @@ def _remap(value, dtype, source, target, seen):
             if reference is h5py.RegionReference:
                 space = h5py.h5r.get_region(ref, source.file.id)
                 try:
+                    shape = target.file[path].shape
+                    original_shape = space.get_simple_extent_dims()
+                    if shape != original_shape and space.get_select_npoints():
+                        _, upper = space.get_select_bounds()
+                        if any(index >= size for index, size in zip(upper, shape)):
+                            # The rebuilt map omits spare frames. An invalid
+                            # selection is represented by a null reference.
+                            result[idx] = reference()
+                            continue
+                        if space.get_select_type() == h5py.h5s.SEL_ALL:
+                            space.select_hyperslab((0,) * len(shape), original_shape)
                     result[idx] = h5py.h5r.create(target.file.id, path.encode(), h5py.h5r.DATASET_REGION, space)
                 finally:
                     space.close()
@@ -81,16 +91,18 @@ def _has_vlen(dtype):
     return bool(dtype.fields and any(_has_vlen(dtype[name]) for name in dtype.names))
 
 
-def compact_copy(source, target, check, progress, reserve):
-    """Copy live objects only, keeping original values, filters and aliases.
+def compact_copy(source, target, check, progress, reserve, *, create_peak_data):
+    """Copy acquisition metadata and create destinations for the raw and peak data.
 
     Numerical datasets use HDF5 object copying with admitted chunk scratch.
-    Raw VLEN events use our bounded allocator one frame at a time. No acquisition
-    data is re-integrated by this operation and no deleted file space is copied.
+    Create the replacement peak dataset during traversal so aliases and
+    reference attributes resolve to it. The caller fills both payloads.
     """
     seen = {h5py.h5o.get_info(source.id).addr: '/'}
     event_address = h5py.h5o.get_info(source['FullSpectra/EventList'].id).addr
     attributes = [(source.name, target.name)]
+    peak = source.get("PeakData/PeakData")
+    peak_address = h5py.h5o.get_info(peak.id).addr if peak is not None else None
 
     def group(src, dst):
         for key in src:
@@ -108,7 +120,10 @@ def compact_copy(source, target, check, progress, reserve):
                 continue
             destination = (dst.name.rstrip('/') + '/' + key)
             seen[address] = destination
-            if isinstance(item, h5py.Group):
+            if address == peak_address:
+                create_peak_data(dst, key)
+                attributes.append((item.name, destination))
+            elif isinstance(item, h5py.Group):
                 properties = item.id.get_create_plist()
                 try:
                     copied = h5py.Group(h5py.h5g.create(dst.id, key.encode(), gcpl=properties))
@@ -125,11 +140,6 @@ def compact_copy(source, target, check, progress, reserve):
                     properties = item.id.get_create_plist(); stack.callback(properties.close)
                     copied = h5py.Dataset(h5py.h5d.create(dst.id, key.encode(), datatype, space, dcpl=properties))
                 attributes.append((item.name, copied.name))
-                for z in range(item.shape[0]):
-                    check()
-                    with admitted_events(item, z, reserve) as events:
-                        write_events(copied, z, events, reserve)
-                    progress('Copying raw events', z + 1, item.shape[0])
             else:
                 chunk_bytes = int(np.prod(item.chunks)) * item.dtype.itemsize if item.chunks else min(item.size * item.dtype.itemsize, COPY_BYTES)
                 with reserve(int(chunk_bytes) * 3 + 4096):
@@ -138,6 +148,8 @@ def compact_copy(source, target, check, progress, reserve):
                 progress('Copying acquisition metadata and images', 0, 0)
             check()
     group(source, target)
+    if peak is None:
+        create_peak_data(target["PeakData"], "PeakData")
     for src_path, dst_path in attributes:
         check()
         _attributes(source[src_path], target[dst_path], reserve, seen)
