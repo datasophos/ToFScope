@@ -36,9 +36,8 @@ test("raw opening requires confirmation, prepares a copy and opens working plots
     expect(Math.abs(back!.height - prepare!.height)).toBeLessThan(0.5);
     expect(back!.height).toBeLessThan(46);
   }
-  await page
-    .getByRole("button", { name: "Back to files", exact: true })
-    .click();
+  await confirmation.getByLabel("Prepared filename").press("Escape");
+  await expect(confirmation).toHaveCount(0);
   expect(preparations).toBe(0);
   await page.getByRole("button", { name: "◫ raw.h5", exact: true }).dblclick();
   await page
@@ -107,9 +106,13 @@ test("preparation cancellation preserves the existing analysis", async ({
   await page
     .getByRole("button", { name: "Prepare and open", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Cancel preparation", exact: true })
-    .click();
+  const cancelPreparation = page.getByRole("button", {
+    name: "Cancel preparation",
+    exact: true,
+  });
+  await cancelPreparation.press("Escape");
+  await expect(cancelPreparation).toBeVisible();
+  await cancelPreparation.click();
   expect(cancelled).toBe(true);
   await page
     .getByRole("button", { name: "Back to files", exact: true })
@@ -142,6 +145,28 @@ test("launching with a raw filename also asks before preparing", async ({
   await expect(
     page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab"),
   ).toHaveCount(0);
+});
+
+test("launching with incomplete stored maps offers to open them", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({
+    "x-tofscope-user": `stored-startup-${Date.now()}`,
+  });
+  await page.route("**/api/v1/auth/session", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      json: { ...(await response.json()), initial_file: "nested/unsupported-raw.h5" },
+    });
+  });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", {
+    name: "Stored ion maps may be incomplete",
+  });
+  await dialog.getByRole("button", { name: "Open stored maps" }).click();
+  await expect(
+    page.getByRole("tab", { name: /· unsupported-raw\.h5$/ }),
+  ).toBeVisible();
 });
 
 test("missing calibration defaults are visible and explicitly accepted before preparation", async ({
@@ -293,6 +318,11 @@ test("opening suspect stored maps warns when rebuilding is unavailable", async (
     dialog.getByRole("button", { name: "Prepare and open" }),
   ).toHaveCount(0);
   const openStored = dialog.getByRole("button", { name: "Open stored maps" });
+  let openRequests = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/v1/analyses"))
+      openRequests++;
+  });
   let finishOpen!: () => void;
   const pendingOpen = new Promise<void>((resolve) => {
     finishOpen = resolve;
@@ -310,6 +340,9 @@ test("opening suspect stored maps warns when rebuilding is unavailable", async (
   try {
     await expect(dialog.getByRole("status")).toHaveText("Opening stored maps…");
     await expect(openStored).toBeFocused();
+    await openStored.press("Escape");
+    await expect(dialog).toBeVisible();
+    await openStored.press("Enter");
     await expect(
       dialog.getByRole("button", { name: "Cancel preparation" }),
     ).toHaveCount(0);
@@ -322,4 +355,5 @@ test("opening suspect stored maps warns when rebuilding is unavailable", async (
   await expect(
     page.getByRole("tab", { name: /· unsupported-raw\.h5$/ }),
   ).toBeVisible();
+  expect(openRequests).toBe(2);
 });
