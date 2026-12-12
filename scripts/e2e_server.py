@@ -53,8 +53,14 @@ with tempfile.TemporaryDirectory(prefix="tofscope-e2e-") as d:
         port=18764,
         public_origin="http://127.0.0.1:18763",
     )
+    app = create_app(settings)
+
+    @app.post("/test/close-analyses", status_code=204)
+    def close_test_analyses():
+        app.state.services.analyses.close_all()
+
     uvicorn.run(
-        create_app(settings),
+        app,
         host="127.0.0.1",
         port=18764,
         proxy_headers=False,
