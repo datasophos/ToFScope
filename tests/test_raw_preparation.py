@@ -248,7 +248,55 @@ class RawPreparationTests(unittest.TestCase):
             maps = f['PeakData'].create_dataset('PeakData', (4, 1, 2, 2),
                                                 chunks=(1, 1, 2, 1), dtype='float32')
             maps[:3] = 0
-        self.assertFalse(self.preview().requires_preparation)
+        with patch('tofscope.storage.peak_coverage.supports_chunk_iteration', return_value=False):
+            self.assertFalse(self.preview().requires_preparation)
+
+    def test_indeterminate_peak_coverage_does_not_trigger_reconstruction(self):
+        for writes, width, fill in ((2.5, 2, 0), (5, 2, 0), (3, 3, 0), (3, 2, 1)):
+            with self.subTest(writes=writes, width=width, fill=fill):
+                with h5py.File(self.path, 'r+') as f:
+                    group = f['PeakData']
+                    if 'PeakData' in group:
+                        del group['PeakData']
+                    group.create_dataset('PeakData', (4, 1, width, 2),
+                                         chunks=(1, 1, width, 1), dtype='float32', fillvalue=fill)
+                    f.attrs['NbrWrites'] = writes
+                preview = self.preview()
+                self.assertFalse(preview.requires_preparation)
+                self.assertFalse(preview.incomplete_peak_data)
+
+    def test_raw_only_preview_rejects_unsupported_compression(self):
+        with h5py.File(self.path, 'r+') as f:
+            f['FullSpectra/EventList'].attrs['Compression'] = 1
+        with self.assertRaisesRegex(ValueError, 'Compressed raw event lists'):
+            self.preview()
+
+    def test_preparation_rejects_incorrect_written_values(self):
+        def write_incorrect_frame(dataset, frame, values):
+            dataset[frame] = values + 1
+
+        with patch('tofscope.storage.raw_preparation._write_peak_frame', side_effect=write_incorrect_frame):
+            done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'failed')
+        self.assertFalse(list(self.s.saves.files.owner_root('a').iterdir()))
+
+    def test_rebuild_preserves_full_region_of_shorter_map(self):
+        with h5py.File(self.path, 'r+') as f:
+            maps = f['PeakData'].create_dataset('PeakData', (2, 1, 2, 2),
+                                                chunks=(1, 1, 2, 1), dtype='float32')
+            space = maps.id.get_space()
+            try:
+                f.attrs['whole_original_map'] = h5py.h5r.create(
+                    f.id, maps.name.encode(), h5py.h5r.DATASET_REGION, space
+                )
+            finally:
+                space.close()
+        done = self.s.jobs.wait('a', self.submit().id, 5)
+        self.assertEqual(done.status, 'succeeded', done.safe_error)
+        with h5py.File(self.s.saves.files.path('a', done.saved_file.id), 'r') as f:
+            maps = f['PeakData/PeakData']
+            self.assertEqual(maps.shape[0], 3)
+            np.testing.assert_array_equal(maps[f.attrs['whole_original_map']], maps[:2])
 
     def test_missing_completed_frame_metadata_leaves_coverage_indeterminate(self):
         with h5py.File(self.path, 'r+') as f:
@@ -338,8 +386,9 @@ class RawPreparationTests(unittest.TestCase):
         with h5py.File(self.path, 'r+') as f:
             del f['FullSpectra'].attrs['ClockPeriod']
             del f.attrs['Configuration File Contents']
+            del f.attrs['NbrWaveforms']
         p = self.preview()
-        self.assertEqual(len(p.assumptions), 2)
+        self.assertEqual(len(p.assumptions), 3)
         with self.assertRaises(ValueError): self.submit()
         job = self.s.preparations.submit('a', 'a.h5', 'acquisition', p.generation, 'assumed.h5', accept_assumptions=True)
         done = self.s.jobs.wait('a', job.id, 5)
@@ -349,11 +398,12 @@ class RawPreparationTests(unittest.TestCase):
             import json
 
             from tofscope.storage.explorer import integration_parameters
-            self.assertEqual(integration_parameters(f), (1, 2))
+            self.assertEqual(integration_parameters(f), (1, 1))
             self.assertEqual(json.loads(f['ToFScope/Preparation'].attrs['assumptions']), list(p.assumptions))
         with h5py.File(self.path, 'r') as f:
             self.assertNotIn('ClockPeriod', f['FullSpectra'].attrs)
             self.assertNotIn('Configuration File Contents', f.attrs)
+            self.assertNotIn('NbrWaveforms', f.attrs)
 
     def test_reader_defaults_do_not_decode_unrelated_attributes(self):
         from types import SimpleNamespace

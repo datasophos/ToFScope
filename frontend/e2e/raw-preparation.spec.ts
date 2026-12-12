@@ -179,20 +179,20 @@ test("missing calibration defaults are visible and explicitly accepted before pr
   expect(acknowledged).toBe(true);
 });
 
-test("a failed automatic open clearly preserves the prepared copy and can be retried", async ({
+test("failed opens preserve the prepared copy and allow retrying", async ({
   page,
 }) => {
   await page.setExtraHTTPHeaders({
     "x-tofscope-user": `raw-retry-${Date.now()}`,
   });
-  let failed = false;
+  let failedAttempts = 0;
   await page.route("**/api/v1/analyses", async (route) => {
     if (
       route.request().method() === "POST" &&
       route.request().postDataJSON().location === "saved" &&
-      !failed
+      failedAttempts < 2
     ) {
-      failed = true;
+      failedAttempts += 1;
       await route.fulfill({
         status: 409,
         json: {
@@ -217,9 +217,15 @@ test("a failed automatic open clearly preserves the prepared copy and can be ret
   await expect(page.getByRole("alert")).not.toContainText(
     "Acquisition changed",
   );
-  await page
-    .getByRole("button", { name: "Open prepared copy", exact: true })
-    .click();
+  const retry = page.getByRole("button", {
+    name: "Open prepared copy",
+    exact: true,
+  });
+  await retry.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your prepared copy is still saved as raw_prepared.h5",
+  );
+  await retry.click();
   await expect(
     page.getByRole("tab", { name: "1 · raw_prepared.h5", exact: true }),
   ).toBeVisible();
