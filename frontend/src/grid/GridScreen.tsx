@@ -660,16 +660,33 @@ export function GridScreen({
               </div>
             </ToolPopover>
           )}
-          <button
-            className="grid-export-trigger"
-            aria-expanded={exportOpen}
-            aria-haspopup="dialog"
-            disabled={!ready || !!exporting}
-            onClick={() => setExportOpen(!exportOpen)}
-          >
-            <PlotToolbarIcon action="download" />
-            Export…
-          </button>
+          <div className="grid-export-slot">
+            <button
+              className="grid-export-trigger"
+              aria-label="Export…"
+              aria-expanded={exportOpen}
+              aria-haspopup="dialog"
+              disabled={!ready || !!exporting}
+              onClick={() => setExportOpen(!exportOpen)}
+            >
+              <span className="grid-export-label">
+                <PlotToolbarIcon action="download" />
+                Export…
+              </span>
+            </button>
+            {!!inputs.length && !ready && !error && (
+              <div className="grid-loading" role="status">
+                <progress
+                  aria-label="Loading projections"
+                  value={loaded}
+                  max={inputs.length}
+                />
+                <span>
+                  {loaded} / {inputs.length}
+                </span>
+              </div>
+            )}
+          </div>
           {active && exportOpen && (
             <ToolPopover
               title="Export grid"
@@ -695,24 +712,6 @@ export function GridScreen({
             </ToolPopover>
           )}
         </div>
-        {!!inputs.length && !ready && !error && (
-          <div className="grid-loading" role="status">
-            <progress
-              id="grid-loading-progress"
-              aria-label="Loading projections"
-              value={loaded}
-              max={inputs.length}
-            />
-            <label
-              htmlFor="grid-loading-progress"
-              style={{
-                minWidth: `${Math.max(2, String(inputs.length).length) * 2 + 3}ch`,
-              }}
-            >
-              {loaded} / {inputs.length}
-            </label>
-          </div>
-        )}
       </div>
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {exporting && <p role="status">{exporting}</p>}

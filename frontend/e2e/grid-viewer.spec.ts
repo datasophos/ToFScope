@@ -467,15 +467,23 @@ test("shows stable projection progress while the grid loads", async ({ page }) =
   const buttonBoxes = async () =>
     Promise.all((await actions.all()).map((button) => button.boundingBox()));
   const loadingButtonBoxes = await buttonBoxes();
-  expect((await progress.boundingBox())!.y).toBeGreaterThanOrEqual(
-    loadingToolbarBox.y + loadingToolbarBox.height,
+  const exportButton = toolbar.getByRole("button", { name: "Export…", exact: true });
+  const exportBox = (await exportButton.boundingBox())!;
+  const progressBox = (await progress.boundingBox())!;
+  expect(progressBox.y).toBeGreaterThanOrEqual(exportBox.y);
+  expect(progressBox.y + progressBox.height).toBeLessThanOrEqual(
+    exportBox.y + exportBox.height,
+  );
+  expect(progressBox.x).toBeGreaterThanOrEqual(exportBox.x);
+  expect(progressBox.x + progressBox.width).toBeLessThanOrEqual(
+    exportBox.x + exportBox.width,
   );
 
-  await page.locator(".grid-loading label").evaluate((label) => {
+  await page.locator(".grid-loading span").evaluate((label) => {
     label.textContent = "0 / 30";
   });
   const before = await progress.boundingBox();
-  await page.locator(".grid-loading label").evaluate((label) => {
+  await page.locator(".grid-loading span").evaluate((label) => {
     label.textContent = "24 / 30";
   });
   const after = await progress.boundingBox();
