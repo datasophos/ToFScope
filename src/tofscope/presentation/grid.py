@@ -54,24 +54,22 @@ def projections(services, owner, aid, body):
     width, height = x1 - x0 + 1, y1 - y0 + 1
     size = 0
     se_scratch = 0
-    se_names = ()
+    se_metadata = None
     se_grids = {}
     if snapshot.has_se and any(tile.signal_id == "@se" for tile in body.tiles):
         with services.repository.metadata(owner, snapshot.dataset, aid) as meta:
-            se_names = meta.image_names
+            se_metadata = meta
     for index, tile in enumerate(body.tiles):
         if not 0 <= tile.start <= tile.end < nz:
             raise ValueError("Invalid grid frame extent.")
         if tile.signal_id == "@se":
-            if not snapshot.has_se or tile.orientation != "xy":
+            if se_metadata is None or tile.orientation != "xy":
                 raise ValueError("SE tiles require SE data and a top projection.")
-            if tile.start >= len(se_names):
+            if tile.start >= len(se_metadata.image_names):
                 size += 1
                 se_grids[index] = (np.array([x0, x1 + 1]), np.array([y0, y1 + 1]))
                 continue
-            rows, columns = services.repository.se_shape(
-                owner, snapshot.dataset, tile.start, tile.end
-            )
+            rows, columns = se_metadata.se_shape(tile.start, tile.end)
             x_edges = se_edges(x0, x1, nx, columns)
             y_edges = se_edges(y0, y1, ny, rows)
             se_grids[index] = (x_edges, y_edges)
@@ -108,7 +106,10 @@ def projections(services, owner, aid, body):
                         frames = (tile.start, tile.end)
                         x_edges, y_edges = se_grids[index]
                         values, _ = prepare_se_preview(
-                            path, se_names, ([tile.start, tile.end + 1], y_edges, x_edges), (ny, nx)
+                            path,
+                            se_metadata.image_names,
+                            ([tile.start, tile.end + 1], y_edges, x_edges),
+                            (ny, nx),
                         )
                         image = values[0]
                         result[index] = services.presenter.panel(

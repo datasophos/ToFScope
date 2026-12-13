@@ -1,8 +1,12 @@
 import type { Panel } from "../api/client";
 import { imageRaster } from "../plots/imageRaster";
 
-export function gridExceedsBudget(tileCount: number, tilePixels: number) {
-  return tileCount > 1_024 || tileCount * tilePixels > 16_000_000;
+export function gridExceedsBudget(
+  tileCount: number,
+  tilePixels: number,
+  tilesAtKnownSize = tileCount,
+) {
+  return tileCount > 1_024 || tilesAtKnownSize * tilePixels > 16_000_000;
 }
 
 export function partitionFrames(start: number, end: number, width: number) {
@@ -89,17 +93,24 @@ export function accumulateGridPixels(previous: number, panels: Panel[]) {
 }
 
 export function sampleGridValues(panels: Panel[]) {
-  const pixels = countGridPixels(panels);
-  const stride = Math.max(1, Math.ceil(pixels / 32_768));
+  const limit = 32_768;
   const values: number[] = [];
-  let offset = 0;
+  let seen = 0;
+  let seed = 1;
   for (const panel of panels) {
     for (const row of panel.values ?? []) {
-      for (let column = offset; column < row.length; column += stride) {
-        const value = row[column];
-        if (value != null && Number.isFinite(value)) values.push(value);
+      for (const value of row) {
+        if (value == null || !Number.isFinite(value)) continue;
+        seen += 1;
+        if (values.length < limit) {
+          values.push(value);
+        } else {
+          // A fixed seed keeps the reservoir stable when the controls reopen.
+          seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+          const index = Math.floor((seed / 2 ** 32) * seen);
+          if (index < limit) values[index] = value;
+        }
       }
-      offset = (offset - (row.length % stride) + stride) % stride;
     }
   }
   return values;
@@ -115,6 +126,6 @@ export function autoContrastLimits(
     .sort((a, b) => a - b);
   const last = sorted.length - 1;
   const low = sorted[Math.floor(last * 0.01)];
-  const high = sorted[Math.floor(last * 0.997)];
+  const high = sorted[last === 1 ? last : Math.floor(last * 0.997)];
   return low < high ? [low, high] : undefined;
 }

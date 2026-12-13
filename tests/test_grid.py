@@ -161,18 +161,21 @@ class GridApiTests(unittest.TestCase):
             analysis = response.json()
             endpoint = f"/api/v1/analyses/{analysis['id']}/grid/projections"
             tile = {"signal_id": "@se", "orientation": "xy"}
-            response = client.post(
-                endpoint,
-                headers=headers,
-                json={
-                    "revision": analysis["revision"],
-                    "tiles": [
-                        {**tile, "start": 0, "end": 1},
-                        {**tile, "start": 1, "end": 1},
-                        {**tile, "start": 2, "end": 2},
-                    ],
-                },
-            )
+            repository = client.app.state.services.repository
+            with patch.object(repository, "metadata", wraps=repository.metadata) as metadata:
+                response = client.post(
+                    endpoint,
+                    headers=headers,
+                    json={
+                        "revision": analysis["revision"],
+                        "tiles": [
+                            {**tile, "start": 0, "end": 1},
+                            {**tile, "start": 1, "end": 1},
+                            {**tile, "start": 2, "end": 2},
+                        ],
+                    },
+                )
+            metadata.assert_called_once()
             self.assertEqual(response.status_code, 200, response.text)
             average, single, missing = response.json()["tiles"]
             self.assertEqual(average["values"], [[4, 6], [7, 9]])

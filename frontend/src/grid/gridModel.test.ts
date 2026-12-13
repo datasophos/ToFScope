@@ -50,6 +50,9 @@ test("bounds the number of projections independently of their pixel counts", () 
   expect(gridExceedsBudget(129_000, 1)).toBe(true);
   expect(gridExceedsBudget(1_024, 1)).toBe(false);
   expect(gridExceedsBudget(2, 8_000_001)).toBe(true);
+  expect(gridExceedsBudget(16, 1024 ** 2, 0)).toBe(false);
+  expect(gridExceedsBudget(17, 1024 ** 2, 16)).toBe(true);
+  expect(gridExceedsBudget(1025, 1024 ** 2, 0)).toBe(true);
 });
 
 test("auto contrast ignores a bright outlier and handles flat data", () => {
@@ -60,6 +63,7 @@ test("auto contrast ignores a bright outlier and handles flat data", () => {
   ];
   expect(autoContrastLimits(values)).toEqual([10, 997]);
   expect(autoContrastLimits([null, 2, 2])).toBeUndefined();
+  expect(autoContrastLimits([2, 9])).toEqual([2, 9]);
 });
 
 test("samples finite grid pixels and skips tiles without values", () => {
@@ -73,6 +77,22 @@ test("samples finite grid pixels and skips tiles without values", () => {
   expect(sampleGridValues([panel, { ...panel, values: undefined }])).toEqual([
     2, 4, 6, 8,
   ]);
+});
+
+test("samples finite pixels on alternating columns and caps dense samples", () => {
+  const axis = { values: Array(256).fill(0) };
+  const row = Array.from({ length: 256 }, (_, index) =>
+    index % 2 ? index : null,
+  );
+  const panel = { axes: [axis, axis], values: Array(256).fill(row) } as Panel;
+  const sample = sampleGridValues([panel]);
+  expect(sample).toHaveLength(32_768);
+  expect(sample).toContain(255);
+  const dense = sampleGridValues([panel, panel]);
+  expect(dense).toHaveLength(32_768);
+  expect(dense).toContain(1);
+  expect(dense).toContain(255);
+  expect(sampleGridValues([panel, panel])).toEqual(dense);
 });
 
 test("labels the endpoints of a narrow or zero-span colorbar", () => {

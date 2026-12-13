@@ -239,7 +239,12 @@ export function GridScreen({
   // Keep decoded values and coverage within a predictable browser memory budget.
   const windowWidth = depth ? width : frameCount;
   const windowCount = Math.ceil(frameCount / windowWidth);
-  const tooLarge = gridExceedsBudget(windowCount * signals.length, tilePixels);
+  const simsCount = signals.length - Number(supportsSe && showSe);
+  const tooLarge = gridExceedsBudget(
+    windowCount * signals.length,
+    tilePixels,
+    windowCount * simsCount,
+  );
   const windows =
     tooLarge || !signals.length ? [] : partitionFrames(start, end, windowWidth);
   const inputs = windows.flatMap(({ start, end }) =>

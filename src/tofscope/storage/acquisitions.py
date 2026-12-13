@@ -46,6 +46,14 @@ class AcquisitionMetadata:
     fov_um: float | None
     raw_shape: tuple | None
     image_names: tuple
+    image_shapes: tuple[tuple[int, int], ...]
+
+    def se_shape(self, first, last):
+        shapes = self.image_shapes[max(0, first) : last + 1]
+        if not shapes:
+            return self.shape[1:3]
+        rows, columns = zip(*shapes)
+        return max(rows), max(columns)
 
 
 class AcquisitionRepository:
@@ -193,15 +201,13 @@ class AcquisitionRepository:
                 for p in m["peaks"]
             ):
                 raise ValueError("Invalid stored integration metadata.")
+            image_shapes = []
             with h5py.File(path, "r") as f:
                 for name in m["image_names"]:
-                    group = f[f"FIBImages/{name}"]
-                    if (
-                        "Data" not in group
-                        or group["Data"].ndim != 2
-                        or any(n <= 0 for n in group["Data"].shape)
-                    ):
+                    data = f[f"FIBImages/{name}"].get("Data")
+                    if data is None or data.ndim != 2 or any(n <= 0 for n in data.shape):
                         raise ValueError("Invalid SE image layout.")
+                    image_shapes.append(data.shape)
             self.assert_current(owner, dataset)
             for a in (m["masses"], m["spectrum"]):
                 a.setflags(write=False)
@@ -213,6 +219,7 @@ class AcquisitionRepository:
                 m["fov_um"],
                 m["raw_shape"],
                 tuple(m["image_names"]),
+                tuple(image_shapes),
             )
 
     @contextmanager
@@ -221,22 +228,8 @@ class AcquisitionRepository:
             yield metadata
 
     def se_shape(self, owner, dataset, first, last):
-        with (
-            self.metadata(owner, dataset) as m,
-            self.access(owner, dataset) as p,
-            h5py.File(p, "r") as f,
-        ):
-            shapes = [
-                f[f"FIBImages/{name}/Data"].shape
-                for name in m.image_names[max(0, first) : last + 1]
-            ]
-            if any(len(shape) != 2 for shape in shapes):
-                raise ValueError("Invalid SE image dimensions.")
-            return (
-                tuple(max(shape[i] for shape in shapes) for i in range(2))
-                if shapes
-                else m.shape[1:3]
-            )
+        with self.metadata(owner, dataset) as metadata:
+            return metadata.se_shape(first, last)
 
     def read(self, owner, dataset, recipe, progress=None, cancel=None, reserve=None, materialization_id=None):
         with self.access(owner, dataset) as p:
