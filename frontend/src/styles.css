@@ -2306,7 +2306,8 @@ small {
 .volume-sidebar .volume-signal-popover { left: 8px; right: 8px; width: auto; top: 12px; }
 .volume-sidebar .volume-signal-popover { left: calc(100% + 8px); right: auto; width: 300px; top: 12px; }
 .levels-heading { display:flex; justify-content:space-between; align-items:center; margin:14px 0 6px; }
-.levels-heading button { padding:2px 5px; font-size:12px; }
+.levels-heading button,
+.grid-intensity-levels > button { padding:2px 5px; font-size:12px; }
 .levels-histogram { height:96px; position:relative; background:#f3f7f8; border:1px solid #cadbe1; touch-action:none; }
 .levels-histogram svg { width:100%; height:100%; fill:#9bb1bb; display:block; }
 .levels-window { position:absolute; inset-block:0; background:#27999a24; border-inline:2px solid #138185; cursor:grab; touch-action:none; }
@@ -2813,13 +2814,24 @@ small {
   color: white;
 }
 
+.grid-levels-section {
+  margin: 6px 0 8px;
+}
+.grid-levels-section[data-expanded="true"] {
+  padding: 8px;
+  border: 1px solid #d4dee4;
+  border-radius: 7px;
+  background: #f7fafb;
+}
+.grid-levels-section[data-expanded="true"] .grid-levels-toggle {
+  margin-bottom: 8px;
+}
 .grid-levels-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  margin: 6px 0 8px;
   text-align: left;
 }
 .grid-intensity-levels > label {

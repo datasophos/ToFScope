@@ -515,34 +515,36 @@ export function GridScreen({
                 </span>
                 Reverse colormap
               </label>
-              <button
-                type="button"
-                className="grid-levels-toggle"
-                aria-expanded={levelsOpen}
-                aria-controls={levelsId}
-                disabled={!ready}
-                onClick={() => setLevelsOpen(!levelsOpen)}
-              >
-                Intensity levels
-                <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
-              </button>
-              <div id={levelsId} hidden={!levelsOpen}>
-                {levelsOpen && ready && selectedLevelSignal && (
-                  <GridIntensityLevels
-                    signals={signals}
-                    signalId={selectedLevelSignal}
-                    onSelect={setLevelSignal}
-                    panels={panels}
-                    maximum={maxima.get(selectedLevelSignal) ?? 0}
-                    levels={customLevels[levelKey(selectedLevelSignal)]}
-                    onChange={(limits) =>
-                      setCustomLevels((current) => ({
-                        ...current,
-                        [levelKey(selectedLevelSignal)]: limits,
-                      }))
-                    }
-                  />
-                )}
+              <div className="grid-levels-section" data-expanded={levelsOpen}>
+                <button
+                  type="button"
+                  className="grid-levels-toggle"
+                  aria-expanded={levelsOpen}
+                  aria-controls={levelsId}
+                  disabled={!ready}
+                  onClick={() => setLevelsOpen(!levelsOpen)}
+                >
+                  Intensity levels
+                  <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
+                </button>
+                <div id={levelsId} hidden={!levelsOpen}>
+                  {levelsOpen && ready && selectedLevelSignal && (
+                    <GridIntensityLevels
+                      signals={signals}
+                      signalId={selectedLevelSignal}
+                      onSelect={setLevelSignal}
+                      panels={panels}
+                      maximum={maxima.get(selectedLevelSignal) ?? 0}
+                      levels={customLevels[levelKey(selectedLevelSignal)]}
+                      onChange={(limits) =>
+                        setCustomLevels((current) => ({
+                          ...current,
+                          [levelKey(selectedLevelSignal)]: limits,
+                        }))
+                      }
+                    />
+                  )}
+                </div>
               </div>
               <div
                 className="grid-display-choice"

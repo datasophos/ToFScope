@@ -628,7 +628,15 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   const upper = display.getByLabel("Upper level value");
   await expect(lower).toHaveValue("0");
   await expect(upper).toHaveValue("8");
-  await display.getByRole("button", { name: "Auto contrast" }).click();
+  const levelsSection = display.locator(".grid-levels-section");
+  const autoContrast = levelsSection.getByRole("button", { name: "Auto contrast" });
+  const reset = levelsSection.getByRole("button", { name: "Reset", exact: true });
+  await expect(levelsSection).toHaveCSS("border-top-width", "1px");
+  await expect(levelsSection).toHaveCSS("background-color", "rgb(247, 250, 251)");
+  const resetBox = (await reset.boundingBox())!;
+  const autoContrastBox = (await autoContrast.boundingBox())!;
+  expect(autoContrastBox.height).toBeCloseTo(resetBox.height);
+  await autoContrast.click();
   await expect(lower).toHaveValue("2");
   await expect(upper).toHaveValue("6");
   await expect.poll(() => firstSeRaster.evaluate((canvas: HTMLCanvasElement) =>
