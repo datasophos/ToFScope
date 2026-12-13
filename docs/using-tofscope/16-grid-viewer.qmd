@@ -81,11 +81,10 @@ summed intensities with the shorter interval in mind.
 
 ## Adjust display and color scaling
 
-Use the [colormap picker](#grid-image-colormap) in the toolbar to
-choose a palette for the ion maps. SE tiles use grayscale. The [**Display options**](#grid-image-display) button allows
-you to modify display settings for all tiles, including whether to
-reverse the ion-map colormap, select the individual tile sizes, or toggle visibility
-of *Axes and tick marks*, *Spatial scale bars*, and *Intensity colorbars*.
+The [**Display options**](#grid-image-display) button opens the colormap and
+intensity controls. You can choose or reverse the **SIMS colormap** for the
+ion maps. SE tiles use grayscale. The same menu sets tile sizes and shows or
+hides axes and ticks, spatial scale bars, and intensity colorbars.
 The spatial scale bar uses the horizontal axis calibration when spatial
 units are available.
 
@@ -95,7 +94,7 @@ scaled to each image individually. In the Depth mode, you can choose between two
 - **Fixed per signal** is the default. Each signal uses one scale across all its windows, so a given color represents the same intensity down that signal's column. Different signals can have different scales.
 - **Individual** scales each tile independently (like the top-down and side modes). This setting is useful to see spatial detail in areas with low overall intensity.
 
-You can open **Intensity levels** in the **Display options** menu and choose a
+You can expand **Intensity levels** in **Display options** and choose a
 signal to inspect its histogram. You can drag the handles or enter lower and
 upper limits. **Auto contrast** uses the 1st and 99.7th percentiles of the
 sampled pixels. It changes the colors without changing the intensity values.

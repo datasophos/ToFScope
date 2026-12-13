@@ -31,18 +31,23 @@ test("depth grid and all three exports preserve the Explore extent", async ({
   // Hold any unexpected projection reload so it cannot mask a loading state.
   await page.route("**/grid/projections", (route) => route.abort());
 
-  await page.getByLabel("Grid colormap", { exact: true }).click();
+  const displayButton = page.getByRole("button", { name: "Display options", exact: true });
+  const display = page.getByRole("dialog", { name: "Grid display" });
+  await expect(page.locator(".grid-controls").getByRole("combobox")).toHaveCount(0);
+  await displayButton.click();
+  await page.getByLabel("SIMS colormap", { exact: true }).click();
   const gray = page.getByRole("option", { name: "Grayscale", exact: true });
   await expect(gray.locator(".colormap-swatch")).toHaveCSS(
     "background-image",
     "linear-gradient(to right, rgb(0, 0, 0) 0%, rgb(255, 255, 255) 100%)",
   );
   await gray.click();
-  await expect(page.getByLabel("Grid colormap", { exact: true })).toContainText(
+  await expect(page.getByLabel("SIMS colormap", { exact: true })).toContainText(
     "Grayscale",
   );
   await expect(exportButton).toBeEnabled();
   await page.unroute("**/grid/projections");
+  await page.keyboard.press("Escape");
 
   const canvas = page.locator(".grid-projection-raster").first();
   await expect
@@ -76,17 +81,14 @@ test("depth grid and all three exports preserve the Explore extent", async ({
       return data.some((value, i) => i % 4 === 3 && value > 0);
     });
   await expect.poll(hasGuides).toBe(true);
-  await page
-    .getByRole("button", { name: "Display options", exact: true })
-    .click();
-  const display = page.getByRole("dialog", { name: "Grid display" });
+  await displayButton.click();
   const tile = page.locator(".projection-grid .grid-tile").first();
   const reverse = display.getByRole("checkbox", { name: "Reverse colormap" });
   await reverse.click();
   await expect(reverse).toBeChecked();
   await expect(
     page
-      .getByLabel("Grid colormap", { exact: true })
+      .getByLabel("SIMS colormap", { exact: true })
       .locator(".colormap-swatch"),
   ).toHaveCSS(
     "background-image",
@@ -160,7 +162,6 @@ test("depth grid and all three exports preserve the Explore extent", async ({
   const widthBox = (await windowWidth.boundingBox())!;
   for (const control of [
     toolbar.getByRole("group", { name: "Projection" }),
-    toolbar.getByLabel("Grid colormap", { exact: true }),
     toolbar.getByRole("button", { name: /^Edit depth range/ }),
     toolbar.getByRole("button", { name: "Display options", exact: true }),
     toolbar.getByRole("button", { name: /^Signals/ }),
@@ -339,17 +340,16 @@ test("save and reopen restores grid settings and signal visibility", async ({
   await page.keyboard.press("Escape");
   const width = page.getByLabel("Frames per window");
   await width.fill("2");
-  const palette = page.getByLabel("Grid colormap", { exact: true });
-  await palette.click();
-  await page.getByRole("option", { name: "Batlow", exact: true }).click();
   const displayButton = page.getByRole("button", {
     name: "Display options",
     exact: true,
   });
-  const axes = page
-    .getByRole("dialog", { name: "Grid display" })
-    .getByRole("checkbox", { name: "Axes and ticks" });
   await displayButton.click();
+  const display = page.getByRole("dialog", { name: "Grid display" });
+  const palette = display.getByRole("combobox", { name: "SIMS colormap" });
+  const axes = display.getByRole("checkbox", { name: "Axes and ticks" });
+  await palette.click();
+  await page.getByRole("option", { name: "Batlow", exact: true }).click();
   const scale = page.getByRole("group", { name: "Colorbar scale" });
   await expect(
     scale.getByRole("button", { name: "Fixed per signal" }),
@@ -433,8 +433,8 @@ test("save and reopen restores grid settings and signal visibility", async ({
     page.getByRole("button", { name: "Edit depth range, 1–2" }),
   ).toBeVisible();
   await expect(width).toHaveValue("2");
-  await expect(palette).toContainText("Batlow");
   await displayButton.click();
+  await expect(palette).toContainText("Batlow");
   await expect(individual).toHaveAttribute("aria-pressed", "true");
   await expect(largeTiles).toHaveAttribute("aria-pressed", "true");
   await expect(reverse).toBeChecked();
@@ -568,10 +568,15 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
 
   await page.getByRole("button", { name: "Display options" }).click();
   const display = page.getByRole("dialog", { name: "Grid display" });
-  await display.getByRole("button", { name: "Intensity levels" }).click();
+  const levelsToggle = display.getByRole("button", { name: "Intensity levels" });
+  const histogram = display.getByLabel("Preview intensity histogram");
+  await expect(levelsToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(histogram).toBeHidden();
+  await levelsToggle.click();
+  await expect(levelsToggle).toHaveAttribute("aria-expanded", "true");
   const signal = display.getByRole("combobox", { name: "Signal" });
   await signal.selectOption({ label: "SE image" });
-  await expect(display.getByLabel("Preview intensity histogram")).toBeVisible();
+  await expect(histogram).toBeVisible();
   const lower = display.getByLabel("Lower level value");
   const upper = display.getByLabel("Upper level value");
   await expect(lower).toHaveValue("0");
@@ -589,6 +594,9 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   await display.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(lower).toHaveValue("0");
   await expect(upper).toHaveValue("8");
+  await levelsToggle.click();
+  await expect(histogram).toBeHidden();
+  await expect(levelsToggle).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Escape");
 
   await columns.click();

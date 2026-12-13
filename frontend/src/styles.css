@@ -2766,6 +2766,15 @@ small {
   color: white;
 }
 
+.grid-levels-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin: 6px 0 8px;
+  text-align: left;
+}
 .grid-intensity-levels > label {
   display: grid;
   gap: 4px;

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -142,6 +143,7 @@ export function GridScreen({
   const [rangeOpen, setRangeOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
+  const levelsId = useId();
   const [levelSignal, setLevelSignal] = useState("");
   const [customLevels, setCustomLevels] = useState<
     Partial<Record<string, [number, number]>>
@@ -453,15 +455,6 @@ export function GridScreen({
             </label>
           )}
         </div>
-        <ColormapPicker
-          label="Grid colormap"
-          value={palette}
-          options={simsColormapOptions}
-          reversed={reversed}
-          onChange={(value) =>
-            updateGrid({ colormap: value as GridView["colormap"] })
-          }
-        />
         <button
           aria-expanded={displayOpen}
           aria-haspopup="dialog"
@@ -473,9 +466,62 @@ export function GridScreen({
           <ToolPopover
             title="Grid display"
             className="grid-signal-popover"
-            width={230}
+            width={300}
             onClose={() => setDisplayOpen(false)}
           >
+            <div className="image-display-colormap">
+              <span>SIMS colormap</span>
+              <ColormapPicker
+                label="SIMS colormap"
+                value={palette}
+                options={simsColormapOptions}
+                reversed={reversed}
+                onChange={(value) =>
+                  updateGrid({ colormap: value as GridView["colormap"] })
+                }
+              />
+            </div>
+            <label className="popover-check-row">
+              <span className="signal-choice">
+                <input
+                  type="checkbox"
+                  checked={reversed}
+                  onChange={(event) =>
+                    updateGrid({ colormap_reversed: event.target.checked })
+                  }
+                />
+              </span>
+              Reverse colormap
+            </label>
+            <button
+              type="button"
+              className="grid-levels-toggle"
+              aria-expanded={levelsOpen}
+              aria-controls={levelsId}
+              disabled={!ready}
+              onClick={() => setLevelsOpen(!levelsOpen)}
+            >
+              Intensity levels
+              <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
+            </button>
+            <div id={levelsId} hidden={!levelsOpen}>
+              {levelsOpen && ready && selectedLevelSignal && (
+                <GridIntensityLevels
+                  signals={signals}
+                  signalId={selectedLevelSignal}
+                  onSelect={setLevelSignal}
+                  panels={panels}
+                  maximum={maxima.get(selectedLevelSignal) ?? 0}
+                  levels={customLevels[levelKey(selectedLevelSignal)]}
+                  onChange={(limits) =>
+                    setCustomLevels((current) => ({
+                      ...current,
+                      [levelKey(selectedLevelSignal)]: limits,
+                    }))
+                  }
+                />
+              )}
+            </div>
             <div
               className="grid-display-choice"
               role="group"
@@ -518,35 +564,8 @@ export function GridScreen({
                 </div>
               </div>
             )}
-            <div className="grid-display-choice">
-              <button
-                type="button"
-                aria-expanded={levelsOpen}
-                disabled={!ready}
-                onClick={() => setLevelsOpen(!levelsOpen)}
-              >
-                Intensity levels
-              </button>
-              {levelsOpen && ready && selectedLevelSignal && (
-                <GridIntensityLevels
-                  signals={signals}
-                  signalId={selectedLevelSignal}
-                  onSelect={setLevelSignal}
-                  panels={panels}
-                  maximum={maxima.get(selectedLevelSignal) ?? 0}
-                  levels={customLevels[levelKey(selectedLevelSignal)]}
-                  onChange={(limits) =>
-                    setCustomLevels((current) => ({
-                      ...current,
-                      [levelKey(selectedLevelSignal)]: limits,
-                    }))
-                  }
-                />
-              )}
-            </div>
             {(
               [
-                ["colormap_reversed", "Reverse colormap", reversed],
                 ["show_axes", "Axes and ticks", showAxes],
                 ["show_scale_bar", "Spatial scale bar", showScaleBar],
                 ["show_colorbar", "Intensity colorbar", showColorbar],
