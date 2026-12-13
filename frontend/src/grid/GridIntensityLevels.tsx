@@ -20,13 +20,12 @@ export function GridIntensityLevels({
   levels?: [number, number];
   onChange: (limits?: [number, number]) => void;
 }) {
-  const values = useMemo(
-    () =>
-      sampleGridValues(
-        panels.filter((panel): panel is Panel => panel?.signal_id === signalId),
-      ),
-    [panels, signalId],
-  );
+  const values = useMemo(() => {
+    const tiles = panels.filter(
+      (panel): panel is Panel => panel?.signal_id === signalId,
+    );
+    return sampleGridValues(tiles);
+  }, [panels, signalId]);
   const auto = useMemo(() => autoContrastLimits(values), [values]);
   return (
     <div className="grid-intensity-levels">

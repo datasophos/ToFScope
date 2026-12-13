@@ -443,6 +443,8 @@ test("save and reopen restores grid settings and signal visibility", async ({
 
   await page.getByRole("button", { name: /^Signals \(\d+\)$/ }).click();
   await expect(firstSignal).not.toBeChecked();
+  await firstSignal.click();
+  await expect(firstSignal).toBeChecked();
 });
 
 test("shows stable projection progress while the grid loads", async ({ page }) => {
@@ -645,6 +647,27 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   await expect.poll(() => firstSeRaster.evaluate((canvas: HTMLCanvasElement) =>
     canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data[0],
   )).toBe(0);
+  await page.keyboard.press("Escape");
+  await fullField.click();
+  const exportTrigger = page.getByRole("button", { name: "Export…" });
+  await expect(exportTrigger).toBeEnabled();
+  await exportTrigger.click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Export grid" })).toBeHidden();
+  await exportTrigger.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "PPTX", exact: true }).click();
+  const deck = await JSZip.loadAsync(await readFile((await (await download).path())!));
+  const slide = await deck.file("ppt/slides/slide1.xml")!.async("string");
+  expect(slide).toContain("Full field (pixels)");
+  expect(slide).toContain("Selected intensity levels");
+  await roi.click();
+  await expect(exportTrigger).toBeEnabled();
+  await page.getByRole("button", { name: "Display options" }).click();
+  await display.getByRole("button", { name: "Individual", exact: true }).click();
+  const fixedScale = display.getByRole("button", { name: "Fixed per signal" });
+  await fixedScale.click();
+  await expect(fixedScale).toHaveAttribute("aria-pressed", "true");
   await signal.selectOption({ index: 1 });
   await expect(lower).toHaveValue("0");
   await signal.selectOption({ label: "SE image" });
@@ -712,4 +735,77 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   expect(wrapped.y).toBeGreaterThan(frames.y);
   expect(wrapped.x - bar.x).toBeCloseTo(9);
 
+});
+
+test("Grid Viewer reports a signal with no finite projected intensities", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-tofscope-user": `grid-empty-levels-${Date.now()}` });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open TOFexplorer/ }).first().click();
+  await page.getByRole("button", { name: "◫ a.h5", exact: true }).dblclick();
+  await page.route("**/grid/projections", async (route) => {
+    const response = await route.fetch();
+    const { tiles } = await response.json();
+    await route.fulfill({
+      json: {
+        tiles: tiles.map((tile: { values: unknown[][] }) => ({
+          ...tile,
+          intensity_range: [0, 0],
+          values: tile.values.map((row) => row.map(() => null)),
+          coverage: tile.values.map((row) => row.map(() => false)),
+        })),
+      },
+    });
+  });
+  await page.getByRole("tab", { name: "Grid Viewer" }).click();
+  await expect(page.getByText("No signal data", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Display options" }).click();
+  const display = page.getByRole("dialog", { name: "Grid display" });
+  await display.getByRole("button", { name: "Intensity levels" }).click();
+  await expect(display.getByText("No intensity data for this signal.")).toBeVisible();
+});
+
+test("Grid Viewer counts cached tiles toward its pixel budget after a display change", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-tofscope-user": `grid-pixel-budget-${Date.now()}` });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open TOFexplorer/ }).first().click();
+  await page.getByRole("button", { name: "◫ spatial.h5", exact: true }).dblclick();
+  await page.getByRole("tab", { name: "Grid Viewer" }).click();
+  await page.getByRole("button", { name: "Depth", exact: true }).click();
+  const width = page.getByLabel("Frames per window");
+  await width.fill("1");
+  await width.press("Tab");
+  const exportAction = page.getByRole("button", { name: "Export…", exact: true });
+  await expect(exportAction).toBeEnabled();
+
+  let originalRevision: number | undefined;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/grid/projections", async (route) => {
+    const { revision } = route.request().postDataJSON();
+    if (originalRevision === undefined) {
+      originalRevision = revision;
+      await route.continue();
+    } else if (revision === originalRevision) {
+      await held;
+      await route.abort().catch(() => {});
+    } else {
+      const values = Array.from({ length: 4000 }, (_, index) => index);
+      const axis = { name: "pixel", unit: "pixel", values, boundaries: [] };
+      // Exactly the browser limit on its own. The eight cached tiles put it over.
+      await route.fulfill({ json: { tiles: [{ axes: [axis, axis] }] } });
+    }
+  });
+  try {
+    await page.getByRole("button", { name: "Signals (1)" }).click();
+    await page.getByRole("checkbox", { name: "SE image" }).check();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".grid-loading")).toHaveText("8/14");
+    await page.getByRole("button", { name: "Display options" }).click();
+    await page.getByRole("checkbox", { name: "Axes and ticks" }).click();
+    await expect(page.getByRole("alert")).toContainText("This grid exceeds 16 million pixels");
+    await expect(page.getByText("Unavailable", { exact: true }).first()).toBeVisible();
+    await expect(exportAction).toBeDisabled();
+  } finally {
+    release();
+  }
 });

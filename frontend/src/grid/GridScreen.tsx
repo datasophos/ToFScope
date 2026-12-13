@@ -290,13 +290,17 @@ export function GridScreen({
   const levelKey = (id: string) => JSON.stringify([mode, id]);
   const selectedLevelSignal =
     signals.find(({ id }) => id === levelSignal)?.id ?? signals[0]?.id;
-  const ranges = (panel: Panel): [number, number] =>
-    customLevels[levelKey(panel.signal_id ?? "")] ?? [
-      0,
-      depth && fixed && ready
-        ? (maxima.get(panel.signal_id ?? "") ?? 0)
-        : panel.intensity_range[1],
-    ];
+  const selectedLevelMaximum = maxima.get(selectedLevelSignal ?? "");
+  const ranges = (panel: Panel, signalId: string): [number, number] => {
+    const sharedMaximum =
+      depth && fixed && ready ? maxima.get(signalId) : undefined;
+    return (
+      customLevels[levelKey(signalId)] ?? [
+        0,
+        sharedMaximum ?? panel.intensity_range[1],
+      ]
+    );
+  };
   const windowLabel = ({ start, end }: (typeof windows)[number]) =>
     `${start}–${end}`;
 
@@ -307,10 +311,11 @@ export function GridScreen({
       const cells: GridCell[] = panels.map((panel, index) => {
         if (!panel)
           throw new Error("Wait for all projections before exporting.");
+        const signal = signals[index % signals.length];
         return {
           panel,
-          limits: ranges(panel),
-          signal: signals[index % signals.length].name,
+          limits: ranges(panel, signal.id),
+          signal: signal.name,
           window: depth
             ? windowLabel(windows[Math.floor(index / signals.length)])
             : undefined,
@@ -528,22 +533,25 @@ export function GridScreen({
                   <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
                 </button>
                 <div id={levelsId} hidden={!levelsOpen}>
-                  {levelsOpen && ready && selectedLevelSignal && (
-                    <GridIntensityLevels
-                      signals={signals}
-                      signalId={selectedLevelSignal}
-                      onSelect={setLevelSignal}
-                      panels={panels}
-                      maximum={maxima.get(selectedLevelSignal) ?? 0}
-                      levels={customLevels[levelKey(selectedLevelSignal)]}
-                      onChange={(limits) =>
-                        setCustomLevels((current) => ({
-                          ...current,
-                          [levelKey(selectedLevelSignal)]: limits,
-                        }))
-                      }
-                    />
-                  )}
+                  {levelsOpen &&
+                    ready &&
+                    selectedLevelSignal &&
+                    selectedLevelMaximum !== undefined && (
+                      <GridIntensityLevels
+                        signals={signals}
+                        signalId={selectedLevelSignal}
+                        onSelect={setLevelSignal}
+                        panels={panels}
+                        maximum={selectedLevelMaximum}
+                        levels={customLevels[levelKey(selectedLevelSignal)]}
+                        onChange={(limits) =>
+                          setCustomLevels((current) => ({
+                            ...current,
+                            [levelKey(selectedLevelSignal)]: limits,
+                          }))
+                        }
+                      />
+                    )}
                 </div>
               </div>
               <div
@@ -790,7 +798,7 @@ export function GridScreen({
                         panel={panel}
                         {...gridPalette(panel, palette, reversed)}
                         features={features}
-                        limits={ranges(panel)}
+                        limits={ranges(panel, id)}
                       />
                     ) : (
                       <div className="grid-tile-image">

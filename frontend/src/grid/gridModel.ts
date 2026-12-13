@@ -71,12 +71,25 @@ export function gridPalette(
     : { palette, reversed };
 }
 
-export function sampleGridValues(panels: Panel[]) {
-  const pixels = panels.reduce(
+function countGridPixels(panels: Panel[], initial = 0) {
+  return panels.reduce(
     (total, panel) =>
       total + panel.axes[0].values.length * panel.axes[1].values.length,
-    0,
+    initial,
   );
+}
+
+export function accumulateGridPixels(previous: number, panels: Panel[]) {
+  const total = countGridPixels(panels, previous);
+  if (gridExceedsBudget(1, total))
+    throw new Error(
+      "This grid exceeds 16 million pixels. Hide signals or use wider depth windows.",
+    );
+  return total;
+}
+
+export function sampleGridValues(panels: Panel[]) {
+  const pixels = countGridPixels(panels);
   const stride = Math.max(1, Math.ceil(pixels / 32_768));
   const values: number[] = [];
   let offset = 0;
