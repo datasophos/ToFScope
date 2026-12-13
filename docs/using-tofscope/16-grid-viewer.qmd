@@ -13,9 +13,10 @@ its row.
 
 ![Depth mode showing SE and ion maps in the same frame windows.](../assets/tofscope-grid-se.png)
 
-Ion maps use the XY region of interest (ROI) defined in the Explore view.
-Without an ROI, they show the full XY field. SE tiles show the full image in
-its native pixels.
+Ion maps and SE tiles use the XY region of interest (ROI) defined in the
+Explore view. Without an ROI, they show the full XY field. SE uses the same
+spatial mapping as the 3D view, so the crop covers the same area even when
+SE and SIMS images have different pixel counts.
 For instructions on defining signals and changing the ROI, see
 [Signals and views](10-signals-and-views.qmd).
 

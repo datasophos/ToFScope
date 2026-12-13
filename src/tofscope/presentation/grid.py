@@ -6,10 +6,10 @@ import numpy as np
 
 from tofscope.application.analyses import CapacityError, Conflict
 from tofscope.application.signals import get_signal
-from tofscope.presentation.data import Panel
+from tofscope.presentation.data import Axis, Panel
 from tofscope.presentation.explore import axis, finite_max
 from tofscope.science.projections import project
-from tofscope.storage.explorer import _se_mean, file_key
+from tofscope.science.se_preview import prepare_se_preview
 
 
 @dataclass
@@ -27,6 +27,18 @@ def spatial_axis(name, size, start, end, fov):
     )
 
 
+def se_edges(start, end, sims_size, native_size):
+    # Keep native sampling density while making the outer edges match the ROI.
+    pixels = ((end - start + 1) * native_size + sims_size - 1) // sims_size
+    return np.linspace(start, end + 1, pixels + 1)
+
+
+def se_axis(name, edges, sims_size, fov):
+    boundaries = edges * (fov / sims_size) if fov else edges - 0.5
+    centers = (boundaries[:-1] + boundaries[1:]) / 2
+    return Axis(name, "µm" if fov else "pixel", centers.tolist(), boundaries.tolist())
+
+
 @contextmanager
 def projections(services, owner, aid, body):
     entry = services.analyses.entry(owner, aid)
@@ -42,10 +54,11 @@ def projections(services, owner, aid, body):
     size = 0
     se_scratch = 0
     se_names = ()
+    se_grids = {}
     if snapshot.has_se and any(tile.signal_id == "@se" for tile in body.tiles):
         with services.repository.metadata(owner, snapshot.dataset, aid) as meta:
             se_names = meta.image_names
-    for tile in body.tiles:
+    for index, tile in enumerate(body.tiles):
         if not 0 <= tile.start <= tile.end < nz:
             raise ValueError("Invalid grid frame extent.")
         if tile.signal_id == "@se":
@@ -53,13 +66,17 @@ def projections(services, owner, aid, body):
                 raise ValueError("SE tiles require SE data and a top projection.")
             if tile.start >= len(se_names):
                 size += 1
+                se_grids[index] = (np.array([x0, x1 + 1]), np.array([y0, y1 + 1]))
                 continue
             rows, columns = services.repository.se_shape(
                 owner, snapshot.dataset, tile.start, tile.end
             )
-            pixels = rows * columns
+            x_edges = se_edges(x0, x1, nx, columns)
+            y_edges = se_edges(y0, y1, ny, rows)
+            se_grids[index] = (x_edges, y_edges)
+            pixels = (len(x_edges) - 1) * (len(y_edges) - 1)
             size += pixels
-            se_scratch = max(se_scratch, pixels * 32)
+            se_scratch = max(se_scratch, (rows * columns + pixels) * 64)
             continue
         size += (
             width * height
@@ -86,18 +103,18 @@ def projections(services, owner, aid, body):
         for signal_id, group in groupby(ordered, key=lambda item: item[1].signal_id):
             if signal_id == "@se":
                 with services.repository.access(owner, snapshot.dataset) as path:
-                    key = file_key(path)
                     for index, tile in group:
                         frames = (tile.start, tile.end)
-                        image, _ = _se_mean.__wrapped__(key, se_names, *frames)
-                        if image is None:
-                            image = np.full((1, 1), np.nan)
-                        rows, columns = image.shape
+                        x_edges, y_edges = se_grids[index]
+                        values, _ = prepare_se_preview(
+                            path, se_names, ([tile.start, tile.end + 1], y_edges, x_edges), (ny, nx)
+                        )
+                        image = values[0]
                         result[index] = services.presenter.panel(
                             "image",
                             [
-                                axis("x", "native pixel", np.arange(columns)),
-                                axis("y", "native pixel", np.arange(rows)),
+                                se_axis("x", x_edges, nx, snapshot.fov_um),
+                                se_axis("y", y_edges, ny, snapshot.fov_um),
                             ],
                             values=image,
                             signal_id=signal_id,
@@ -105,7 +122,7 @@ def projections(services, owner, aid, body):
                             frame_range=frames,
                             palette="gray",
                             intensity_range=(0, finite_max(image)),
-                            aggregation="unregistered SE mean / actual pixel coverage",
+                            aggregation="area-weighted SE mean over the ROI",
                         )
                 continue
             signal = get_signal(snapshot, signal_id)

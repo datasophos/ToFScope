@@ -175,7 +175,7 @@ class GridApiTests(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 200, response.text)
             average, single, missing = response.json()["tiles"]
-            self.assertEqual(average["values"], [[4, 6], [8, 10]])
+            self.assertEqual(average["values"], [[4, 6], [7, 9]])
             self.assertEqual(single["values"], [[6, 8]])
             self.assertEqual(missing["coverage"], [[False]])
             self.assertEqual(average["palette"], "gray")
@@ -192,3 +192,28 @@ class GridApiTests(unittest.TestCase):
                 },
             )
             self.assertEqual(response.status_code, 422, response.text)
+
+            command = client.post(
+                f"/api/v1/analyses/{analysis['id']}/commands",
+                headers=headers,
+                json={
+                    "request_id": "grid-se-roi",
+                    "expected_revision": analysis["revision"],
+                    "dataset_generation": analysis["dataset"]["generation"],
+                    "command": {"type": "set_roi", "roi": [1, 1, 0, 0]},
+                },
+            )
+            self.assertEqual(command.status_code, 200, command.text)
+            cropped = client.post(
+                endpoint,
+                headers=headers,
+                json={
+                    "revision": command.json()["revision"],
+                    "tiles": [{**tile, "start": 0, "end": 1}],
+                },
+            )
+            self.assertEqual(cropped.status_code, 200, cropped.text)
+            panel = cropped.json()["tiles"][0]
+            self.assertEqual(panel["values"], [[6], [9]])
+            self.assertEqual(panel["axes"][0]["boundaries"], [10, 20])
+            self.assertEqual(panel["axes"][0]["unit"], "µm")
