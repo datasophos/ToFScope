@@ -7,6 +7,7 @@ import {
   type CSSProperties,
 } from "react";
 import type { Analysis, Command, Panel } from "../api/client";
+import { HelpButton } from "../components/HelpButton";
 import { PreciseNumberInput } from "../components/PreciseNumberInput";
 import { FrameRangeSlider } from "../shared/FrameRangeSlider";
 import { ToolPopover } from "../explore/ToolPopover";
@@ -382,6 +383,23 @@ export function GridScreen({
             </button>
           ))}
         </div>
+        {hasRoi && (
+          <div className="grid-region" role="group" aria-label="XY region">
+            <span>Region</span>
+            <HelpButton
+              label="XY region"
+              content="You can change the ROI in the Explore view."
+            />
+            <div className="depth-mode-controls">
+              <button aria-pressed={useRoi} onClick={() => setUseRoi(true)}>
+                ROI
+              </button>
+              <button aria-pressed={!useRoi} onClick={() => setUseRoi(false)}>
+                Full field
+              </button>
+            </div>
+          </div>
+        )}
         <div
           className="grid-frame-controls"
           role="group"
@@ -689,19 +707,6 @@ export function GridScreen({
           </ToolPopover>
         )}
       </div>
-      {hasRoi && (
-        <div className="grid-region" role="group" aria-label="XY region">
-          <span>Region</span>
-          <div className="depth-mode-controls">
-            <button aria-pressed={useRoi} onClick={() => setUseRoi(true)}>
-              ROI
-            </button>
-            <button aria-pressed={!useRoi} onClick={() => setUseRoi(false)}>
-              Full field
-            </button>
-          </div>
-        </div>
-      )}
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {exporting && <p role="status">{exporting}</p>}
       {!windows.length && (

@@ -2396,18 +2396,16 @@ small {
 .grid-controls > button,
 .grid-controls .frame-range-slider-value,
 .grid-controls > .depth-mode-controls,
+.grid-region > .depth-mode-controls,
 .grid-window-width input[type="number"] {
   min-height: var(--grid-control-height);
   border-radius: var(--grid-control-radius);
 }
 .grid-region {
-  --grid-control-height: 30px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  margin-bottom: 8px;
-  font-size: 12px;
+  gap: 6px;
 }
 .grid-region > .depth-mode-controls,
 .grid-controls > .depth-mode-controls {
