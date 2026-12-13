@@ -39,6 +39,17 @@ def se_axis(name, edges, sims_size, fov):
     return Axis(name, "µm" if fov else "pixel", centers.tolist(), boundaries.tolist())
 
 
+def se_tile_shapes(repository, owner, dataset, aid, tiles):
+    with repository.metadata(owner, dataset, aid) as metadata:
+        names = metadata.image_names
+        shapes = {
+            index: metadata.se_shape(tile.start, tile.end)
+            for index, tile in enumerate(tiles)
+            if tile.signal_id == "@se" and tile.start < len(names)
+        }
+    return names, shapes
+
+
 @contextmanager
 def projections(services, owner, aid, body):
     entry = services.analyses.entry(owner, aid)
@@ -54,22 +65,24 @@ def projections(services, owner, aid, body):
     width, height = x1 - x0 + 1, y1 - y0 + 1
     size = 0
     se_scratch = 0
-    se_metadata = None
+    se_names = ()
+    se_shapes = {}
     se_grids = {}
     if snapshot.has_se and any(tile.signal_id == "@se" for tile in body.tiles):
-        with services.repository.metadata(owner, snapshot.dataset, aid) as meta:
-            se_metadata = meta
+        se_names, se_shapes = se_tile_shapes(
+            services.repository, owner, snapshot.dataset, aid, body.tiles
+        )
     for index, tile in enumerate(body.tiles):
         if not 0 <= tile.start <= tile.end < nz:
             raise ValueError("Invalid grid frame extent.")
         if tile.signal_id == "@se":
-            if se_metadata is None or tile.orientation != "xy":
+            if not snapshot.has_se or tile.orientation != "xy":
                 raise ValueError("SE tiles require SE data and a top projection.")
-            if tile.start >= len(se_metadata.image_names):
+            if tile.start >= len(se_names):
                 size += 1
                 se_grids[index] = (np.array([x0, x1 + 1]), np.array([y0, y1 + 1]))
                 continue
-            rows, columns = se_metadata.se_shape(tile.start, tile.end)
+            rows, columns = se_shapes[index]
             x_edges = se_edges(x0, x1, nx, columns)
             y_edges = se_edges(y0, y1, ny, rows)
             se_grids[index] = (x_edges, y_edges)
@@ -107,7 +120,7 @@ def projections(services, owner, aid, body):
                         x_edges, y_edges = se_grids[index]
                         values, _ = prepare_se_preview(
                             path,
-                            se_metadata.image_names,
+                            se_names,
                             ([tile.start, tile.end + 1], y_edges, x_edges),
                             (ny, nx),
                         )

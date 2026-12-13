@@ -1,10 +1,12 @@
 import unittest
+from contextlib import contextmanager
 from dataclasses import replace
 from unittest.mock import patch
+from weakref import ref
 
 import numpy as np
 
-from tofscope.presentation.grid import project, spatial_axis
+from tofscope.presentation.grid import prepare_se_preview, project, spatial_axis
 
 
 class GridProjectionTests(unittest.TestCase):
@@ -162,7 +164,24 @@ class GridApiTests(unittest.TestCase):
             endpoint = f"/api/v1/analyses/{analysis['id']}/grid/projections"
             tile = {"signal_id": "@se", "orientation": "xy"}
             repository = client.app.state.services.repository
-            with patch.object(repository, "metadata", wraps=repository.metadata) as metadata:
+            metadata_refs = []
+            original_metadata = repository.metadata
+
+            @contextmanager
+            def remember_metadata(*args, **kwargs):
+                with original_metadata(*args, **kwargs) as metadata:
+                    metadata_refs.append(ref(metadata))
+                    yield metadata
+
+            def check_preview(*args, **kwargs):
+                self.assertEqual(len(metadata_refs), 1)
+                self.assertIsNone(metadata_refs[0]())
+                return prepare_se_preview(*args, **kwargs)
+
+            with (
+                patch.object(repository, "metadata", side_effect=remember_metadata) as metadata,
+                patch("tofscope.presentation.grid.prepare_se_preview", side_effect=check_preview),
+            ):
                 response = client.post(
                     endpoint,
                     headers=headers,
