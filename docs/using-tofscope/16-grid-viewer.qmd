@@ -95,6 +95,17 @@ scaled to each image individually. In the Depth mode, you can choose between two
 - **Fixed per signal** is the default. Each signal uses one scale across all its windows, so a given color represents the same intensity down that signal's column. Different signals can have different scales.
 - **Individual** scales each tile independently (like the top-down and side modes). This setting is useful to see spatial detail in areas with low overall intensity.
 
+You can open **Intensity levels** in the **Display options** menu and choose a
+signal to inspect its histogram. You can drag the handles or enter lower and
+upper limits. **Auto contrast** uses the 1st and 99.7th percentiles of the
+sampled pixels. It changes the colors without changing the intensity values.
+In **Depth** mode, manual limits and Auto contrast apply across all the
+selected signal's depth windows. **Reset** restores the default scale for that
+signal. Grid exports use the displayed limits. The adjustments reset when
+you leave the Grid Viewer.
+
+![Grid Viewer intensity histogram with lower and upper levels for the selected SE signal.](../assets/tofscope-grid-levels.png)
+
 ## Export or save the grid
 
 Once the projections load, you can use the [**Export…**](#grid-image-export) button and choose a specifc format to save the view. Exports will use

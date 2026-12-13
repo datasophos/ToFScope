@@ -36,7 +36,7 @@ export function projectionAspect([x, y]: Panel["axes"]) {
 export function gridRaster(
   panel: Panel,
   palette: Panel["palette"],
-  max: number,
+  limits: [number, number],
   reversed = false,
 ) {
   return imageRaster({
@@ -46,7 +46,7 @@ export function gridRaster(
     values: panel.values,
     palette,
     paletteReversed: reversed,
-    range: [0, max],
+    range: limits,
     xRange: [0, 1],
     yRange: [0, 1],
 
@@ -58,7 +58,7 @@ export type GridCell = {
   signal: string;
   window?: string;
   panel: Panel;
-  maximum: number;
+  limits: [number, number];
 };
 
 export function gridPalette(
@@ -69,4 +69,39 @@ export function gridPalette(
   return panel.signal_id === "@se"
     ? { palette: "gray", reversed: false }
     : { palette, reversed };
+}
+
+export function sampleGridValues(panels: Panel[]) {
+  const pixels = panels.reduce(
+    (total, panel) =>
+      total + panel.axes[0].values.length * panel.axes[1].values.length,
+    0,
+  );
+  const stride = Math.max(1, Math.ceil(pixels / 32_768));
+  const values: number[] = [];
+  let offset = 0;
+  for (const panel of panels) {
+    for (const row of panel.values ?? []) {
+      for (let column = offset; column < row.length; column += stride) {
+        const value = row[column];
+        if (value != null && Number.isFinite(value)) values.push(value);
+      }
+      offset = (offset - (row.length % stride) + stride) % stride;
+    }
+  }
+  return values;
+}
+
+export function autoContrastLimits(
+  values: (number | null)[],
+): [number, number] | undefined {
+  const sorted = values
+    .filter(
+      (value): value is number => value !== null && Number.isFinite(value),
+    )
+    .sort((a, b) => a - b);
+  const last = sorted.length - 1;
+  const low = sorted[Math.floor(last * 0.01)];
+  const high = sorted[Math.floor(last * 0.997)];
+  return low < high ? [low, high] : undefined;
 }

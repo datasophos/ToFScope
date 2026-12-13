@@ -25,6 +25,7 @@ import {
   projectionBox,
   type PlotFeatures,
 } from "./projectionPlot";
+import { GridIntensityLevels } from "./GridIntensityLevels";
 import { useGridProjections } from "./useGridProjections";
 
 const exportIcons = { png: "save", pdf: "document", pptx: "slides" } as const;
@@ -36,13 +37,13 @@ type GridView = NonNullable<Analysis["spatial"]["grid"]>;
 
 function GridTile({
   panel,
-  maximum,
+  limits: [minimum, maximum],
   palette,
   reversed,
   features,
 }: {
   panel: Panel;
-  maximum: number;
+  limits: [number, number];
   palette: Panel["palette"];
   reversed: boolean;
   features: PlotFeatures;
@@ -74,7 +75,7 @@ function GridTile({
         context,
         box,
         panel.axes,
-        maximum,
+        [minimum, maximum],
         palette,
         features,
         reversed,
@@ -84,7 +85,7 @@ function GridTile({
     const observer = new IntersectionObserver(
       ([item]) => {
         if (item.isIntersecting) {
-          raster = gridRaster(panel, palette, maximum, reversed);
+          raster = gridRaster(panel, palette, [minimum, maximum], reversed);
           raster.className = "grid-projection-raster";
           node.replaceChildren(raster, guides);
           draw();
@@ -102,7 +103,7 @@ function GridTile({
       resize.disconnect();
       node.replaceChildren();
     };
-  }, [panel, palette, maximum, features, reversed]);
+  }, [panel, palette, minimum, maximum, features, reversed]);
   if (!panel.coverage?.some((row) => row.some(Boolean)))
     return <div className="grid-tile-image">No signal data</div>;
   return (
@@ -140,6 +141,11 @@ export function GridScreen({
   }, []);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const [levelsOpen, setLevelsOpen] = useState(false);
+  const [levelSignal, setLevelSignal] = useState("");
+  const [customLevels, setCustomLevels] = useState<
+    Partial<Record<string, [number, number]>>
+  >({});
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [firstDraft, setFirstDraft] = useState<string>();
   const [lastDraft, setLastDraft] = useState<string>();
@@ -278,10 +284,16 @@ export function GridScreen({
     !showFullField,
   );
   const ready = inputs.length > 0 && loaded === inputs.length;
-  const maximum = (panel: Panel) =>
-    depth && fixed && ready
-      ? (maxima.get(panel.signal_id ?? "") ?? 0)
-      : panel.intensity_range[1];
+  const levelKey = (id: string) => JSON.stringify([mode, id]);
+  const selectedLevelSignal =
+    signals.find(({ id }) => id === levelSignal)?.id ?? signals[0]?.id;
+  const ranges = (panel: Panel): [number, number] =>
+    customLevels[levelKey(panel.signal_id ?? "")] ?? [
+      0,
+      depth && fixed && ready
+        ? (maxima.get(panel.signal_id ?? "") ?? 0)
+        : panel.intensity_range[1],
+    ];
   const windowLabel = ({ start, end }: (typeof windows)[number]) =>
     `${start}–${end}`;
 
@@ -294,7 +306,7 @@ export function GridScreen({
           throw new Error("Wait for all projections before exporting.");
         return {
           panel,
-          maximum: maximum(panel),
+          limits: ranges(panel),
           signal: signals[index % signals.length].name,
           window: depth
             ? windowLabel(windows[Math.floor(index / signals.length)])
@@ -325,9 +337,11 @@ export function GridScreen({
         [
           depth ? "" : `Frames ${start}–${end}`,
           `${showFullField ? "Full field" : "ROI"} (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
-          depth && fixed
-            ? "Images of the same signal share a color scale."
-            : "Each image has its own color scale.",
+          signals.some(({ id }) => customLevels[levelKey(id)])
+            ? "Selected intensity levels apply to all tiles of each adjusted signal."
+            : depth && fixed
+              ? "Images of the same signal share a color scale."
+              : "Each image has its own color scale.",
           depth ? windowNote : "",
         ].filter(Boolean),
       );
@@ -504,6 +518,32 @@ export function GridScreen({
                 </div>
               </div>
             )}
+            <div className="grid-display-choice">
+              <button
+                type="button"
+                aria-expanded={levelsOpen}
+                disabled={!ready}
+                onClick={() => setLevelsOpen(!levelsOpen)}
+              >
+                Intensity levels
+              </button>
+              {levelsOpen && ready && selectedLevelSignal && (
+                <GridIntensityLevels
+                  signals={signals}
+                  signalId={selectedLevelSignal}
+                  onSelect={setLevelSignal}
+                  panels={panels}
+                  maximum={maxima.get(selectedLevelSignal) ?? 0}
+                  levels={customLevels[levelKey(selectedLevelSignal)]}
+                  onChange={(limits) =>
+                    setCustomLevels((current) => ({
+                      ...current,
+                      [levelKey(selectedLevelSignal)]: limits,
+                    }))
+                  }
+                />
+              )}
+            </div>
             {(
               [
                 ["colormap_reversed", "Reverse colormap", reversed],
@@ -714,7 +754,7 @@ export function GridScreen({
                         panel={panel}
                         {...gridPalette(panel, palette, reversed)}
                         features={features}
-                        maximum={maximum(panel)}
+                        limits={ranges(panel)}
                       />
                     ) : (
                       <div className="grid-tile-image">

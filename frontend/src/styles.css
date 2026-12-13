@@ -2765,3 +2765,14 @@ small {
   background: #315e72;
   color: white;
 }
+
+.grid-intensity-levels > label {
+  display: grid;
+  gap: 4px;
+}
+.grid-intensity-levels select {
+  min-width: 0;
+}
+.grid-intensity-levels > button {
+  margin-top: 6px;
+}

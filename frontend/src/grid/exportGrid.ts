@@ -66,7 +66,7 @@ function drawTile(
     context,
     box,
     cell.panel.axes,
-    cell.maximum,
+    cell.limits,
     palette,
     features,
     reversed,
@@ -80,7 +80,7 @@ function cellRaster(
 ) {
   ({ palette, reversed } = gridPalette(cell.panel, palette, reversed));
   return cell.panel.coverage?.some((row) => row.some(Boolean))
-    ? gridRaster(cell.panel, palette, cell.maximum, reversed)
+    ? gridRaster(cell.panel, palette, cell.limits, reversed)
     : null;
 }
 

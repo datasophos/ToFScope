@@ -566,6 +566,31 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   await roi.click();
   await expect(firstSeRaster).toHaveAttribute("width", "1");
 
+  await page.getByRole("button", { name: "Display options" }).click();
+  const display = page.getByRole("dialog", { name: "Grid display" });
+  await display.getByRole("button", { name: "Intensity levels" }).click();
+  const signal = display.getByRole("combobox", { name: "Signal" });
+  await signal.selectOption({ label: "SE image" });
+  await expect(display.getByLabel("Preview intensity histogram")).toBeVisible();
+  const lower = display.getByLabel("Lower level value");
+  const upper = display.getByLabel("Upper level value");
+  await expect(lower).toHaveValue("0");
+  await expect(upper).toHaveValue("8");
+  await display.getByRole("button", { name: "Auto contrast" }).click();
+  await expect(lower).toHaveValue("2");
+  await expect(upper).toHaveValue("6");
+  await expect.poll(() => firstSeRaster.evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data[0],
+  )).toBe(0);
+  await signal.selectOption({ index: 1 });
+  await expect(lower).toHaveValue("0");
+  await signal.selectOption({ label: "SE image" });
+  await expect(lower).toHaveValue("2");
+  await display.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(lower).toHaveValue("0");
+  await expect(upper).toHaveValue("8");
+  await page.keyboard.press("Escape");
+
   await columns.click();
   await toggle.uncheck();
   await expect(columns).toHaveText("Signals (1)");
