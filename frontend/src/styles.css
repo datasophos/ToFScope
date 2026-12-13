@@ -2443,8 +2443,8 @@ small {
 .grid-frame-controls {
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding-inline: 10px;
-  border-inline: 1px solid #d4dee4;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #d4dee4;
 }
 .grid-window-width,
 .frame-range-slider {
@@ -2476,8 +2476,8 @@ small {
 
 @container grid-viewer (max-width: 900px) {
   .grid-frame-controls {
-    padding-inline: 0;
-    border-inline: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }
 

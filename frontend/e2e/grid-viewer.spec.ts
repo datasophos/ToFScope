@@ -628,8 +628,9 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   const displayAction = actions.getByRole("button", { name: "Display options" });
   const exportAction = actions.getByRole("button", { name: "Export…" });
   const frameControls = toolbar.getByRole("group", { name: "Grid frame range" });
-  for (const windowWidth of [950, 768, 640, 480, 360, 320]) {
+  for (const windowWidth of [1440, 950, 768, 640, 480, 360, 320]) {
     await page.setViewportSize({ width: windowWidth, height: 900 });
+    await expect(frameControls).toHaveCSS("border-inline-end-width", "0px");
     const displayBox = (await displayAction.boundingBox())!;
     const exportBox = (await exportAction.boundingBox())!;
     if (windowWidth === 320) {
@@ -656,5 +657,4 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   expect((await exportAction.boundingBox())!.y).toBeCloseTo(
     (await displayAction.boundingBox())!.y,
   );
-
 });
