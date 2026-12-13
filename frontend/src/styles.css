@@ -2384,6 +2384,7 @@ small {
 .grid-controls {
   --grid-control-height: 30px;
   --grid-control-radius: 6px;
+  position: relative;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
@@ -2596,16 +2597,21 @@ small {
   white-space: nowrap;
 }
 .grid-loading {
+  position: absolute;
+  inset-block-start: calc(100% + 1px);
+  inset-inline-end: 8px;
   display: flex;
   align-items: center;
   gap: 6px 10px;
   color: #617582;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .grid-loading progress {
   width: 80px;
+  height: 8px;
   max-width: 100%;
   accent-color: #166c84;
 }

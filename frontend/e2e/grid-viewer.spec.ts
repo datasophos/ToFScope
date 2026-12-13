@@ -461,6 +461,16 @@ test("shows stable projection progress while the grid loads", async ({ page }) =
   await expect(page.locator(".grid-controls").getByRole("progressbar", { name: "Loading projections" })).toHaveCount(1);
   await expect(progress).toBeVisible();
   await expect(progress).toHaveAttribute("value", "0");
+  const toolbar = page.locator(".grid-controls");
+  const actions = toolbar.getByRole("group", { name: "Grid actions" }).getByRole("button");
+  const loadingToolbarBox = (await toolbar.boundingBox())!;
+  const buttonBoxes = async () =>
+    Promise.all((await actions.all()).map((button) => button.boundingBox()));
+  const loadingButtonBoxes = await buttonBoxes();
+  expect((await progress.boundingBox())!.y).toBeGreaterThanOrEqual(
+    loadingToolbarBox.y + loadingToolbarBox.height,
+  );
+
   await page.locator(".grid-loading label").evaluate((label) => {
     label.textContent = "0 / 30";
   });
@@ -474,6 +484,8 @@ test("shows stable projection progress while the grid loads", async ({ page }) =
   release();
   await expect(progress).toBeHidden();
   await expect(page.getByRole("button", { name: "Export…" })).toBeEnabled();
+  expect(await toolbar.boundingBox()).toEqual(loadingToolbarBox);
+  expect(await buttonBoxes()).toEqual(loadingButtonBoxes);
 });
 
 test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async ({
