@@ -35,6 +35,11 @@ def reduce_se_frame(image, x_edges, y_edges, sims_shape):
     def reduce_axis(values, edges, sims_size):
         native_size = values.shape[0]
         boundaries = np.asarray(edges) * native_size / sims_size
+        # Scaling from SIMS coordinates can put exact pixel edges a few
+        # floating-point steps off an integer and spuriously span a third pixel.
+        nearest = np.rint(boundaries)
+        roundoff = 4 * np.abs(np.spacing(boundaries))
+        boundaries = np.where(np.abs(boundaries - nearest) <= roundoff, nearest, boundaries)
         lo, hi = boundaries[:-1], boundaries[1:]
         first = np.floor(lo).astype(int)
         last = np.ceil(hi).astype(int) - 1

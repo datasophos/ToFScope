@@ -79,6 +79,18 @@ class VolumeLayerTests(unittest.TestCase):
         np.testing.assert_allclose(sums / weights, [[2., 10.]])
         np.testing.assert_allclose(weights, [[1., 1.]])
 
+    def test_near_native_se_bins_avoid_dense_overlap_at_rounded_boundaries(self):
+        from tofscope.science.se_preview import reduce_se_frame
+
+        image = np.arange(1920, dtype=float)[None, :]
+        x_edges = np.linspace(0, 256, image.shape[1] + 1)
+        with patch("tofscope.science.se_preview.np.arange", wraps=np.arange) as arange:
+            sums, weights = reduce_se_frame(image, x_edges, [0, 1], (1, 256))
+
+        arange.assert_not_called()
+        np.testing.assert_allclose(weights, np.full_like(image, 256 / 1920))
+        np.testing.assert_allclose(sums / weights, image)
+
     def test_se_missing_pixels_reduce_coverage_not_intensity(self):
         from tofscope.science.se_preview import reduce_se_frame
 
