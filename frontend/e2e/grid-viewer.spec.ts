@@ -619,8 +619,11 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   const histogram = display.getByLabel("Preview intensity histogram");
   await expect(levelsToggle).toHaveAttribute("aria-expanded", "false");
   await expect(histogram).toBeHidden();
+  await expect(levelsToggle).toHaveCSS("border-top-width", "0px");
+  const closedHeader = await levelsToggle.boundingBox();
   await levelsToggle.click();
   await expect(levelsToggle).toHaveAttribute("aria-expanded", "true");
+  expect(await levelsToggle.boundingBox()).toEqual(closedHeader);
   const signal = display.getByRole("combobox", { name: "Signal" });
   await signal.selectOption({ label: "SE image" });
   await expect(histogram).toBeVisible();

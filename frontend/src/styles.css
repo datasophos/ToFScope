@@ -2814,17 +2814,14 @@ small {
   color: white;
 }
 
+.grid-display-popover {
+  scrollbar-gutter: stable;
+}
 .grid-levels-section {
   margin: 6px 0 8px;
-}
-.grid-levels-section[data-expanded="true"] {
-  padding: 8px;
   border: 1px solid #d4dee4;
   border-radius: 7px;
   background: #f7fafb;
-}
-.grid-levels-section[data-expanded="true"] .grid-levels-toggle {
-  margin-bottom: 8px;
 }
 .grid-levels-toggle {
   display: flex;
@@ -2832,7 +2829,17 @@ small {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 600;
   text-align: left;
+}
+.grid-levels-toggle:hover:not(:disabled) {
+  background: #eef3f6;
+}
+.grid-intensity-levels {
+  padding: 2px 10px 8px;
 }
 .grid-intensity-levels > label {
   display: grid;

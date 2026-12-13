@@ -487,7 +487,7 @@ export function GridScreen({
           {active && displayOpen && (
             <ToolPopover
               title="Grid display"
-              className="grid-signal-popover"
+              className="grid-signal-popover grid-display-popover"
               width={300}
               onClose={() => setDisplayOpen(false)}
             >
@@ -515,7 +515,7 @@ export function GridScreen({
                 </span>
                 Reverse colormap
               </label>
-              <div className="grid-levels-section" data-expanded={levelsOpen}>
+              <div className="grid-levels-section">
                 <button
                   type="button"
                   className="grid-levels-toggle"
