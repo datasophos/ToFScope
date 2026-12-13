@@ -479,16 +479,24 @@ test("shows stable projection progress while the grid loads", async ({ page }) =
     exportBox.x + exportBox.width,
   );
 
-  await page.locator(".grid-loading span").evaluate((label) => {
-    label.textContent = "0 / 30";
-  });
-  const before = await progress.boundingBox();
-  await page.locator(".grid-loading span").evaluate((label) => {
-    label.textContent = "24 / 30";
-  });
+  await expect(exportButton).toBeDisabled();
+  const idleBackground = await exportButton.evaluate(
+    (button) => getComputedStyle(button).backgroundColor,
+  );
+  await toolbar.locator(".grid-export-slot").hover();
+  await expect(exportButton).toHaveCSS("background-color", idleBackground);
+  const count = page.locator(".grid-loading span");
+  const countBox = (await count.boundingBox())!;
+  expect(countBox.x).toBeGreaterThan(progressBox.x + progressBox.width);
+  expect(countBox.y + countBox.height / 2).toBeCloseTo(progressBox.y + progressBox.height / 2);
+
+  const total = await progress.getAttribute("max");
+  await count.evaluate((label, max) => {
+    label.textContent = `${max}/${max}`;
+  }, total);
   const after = await progress.boundingBox();
-  expect(after!.x).toBeCloseTo(before!.x, 1);
-  expect(after!.width).toBeCloseTo(before!.width, 1);
+  expect(after!.x).toBeCloseTo(progressBox.x, 1);
+  expect(after!.width).toBeCloseTo(progressBox.width, 1);
   release();
   await expect(progress).toBeHidden();
   await expect(page.getByRole("button", { name: "Export…" })).toBeEnabled();

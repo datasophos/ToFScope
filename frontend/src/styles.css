@@ -2601,6 +2601,9 @@ small {
   position: relative;
   display: flex;
 }
+.grid-export-trigger:disabled {
+  pointer-events: none;
+}
 .grid-export-slot:has(.grid-loading) .grid-export-label {
   visibility: hidden;
 }
@@ -2608,19 +2611,19 @@ small {
   position: absolute;
   inset: 0 8px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  gap: 2px;
+  gap: 5px;
   color: #526b7a;
   font-size: 11px;
   line-height: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-align: end;
   pointer-events: none;
 }
 .grid-loading progress {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   height: 7px;
   accent-color: #166c84;
 }

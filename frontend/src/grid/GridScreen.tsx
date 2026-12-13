@@ -681,8 +681,12 @@ export function GridScreen({
                   value={loaded}
                   max={inputs.length}
                 />
-                <span>
-                  {loaded} / {inputs.length}
+                <span
+                  style={{
+                    minInlineSize: `${2 * String(inputs.length).length + 1}ch`,
+                  }}
+                >
+                  {loaded}/{inputs.length}
                 </span>
               </div>
             )}
