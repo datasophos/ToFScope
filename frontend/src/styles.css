@@ -2377,6 +2377,7 @@ small {
 .volume-camera-preset .volume-rotation-toggle { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 
 .grid-viewer {
+  container: grid-viewer / inline-size;
   min-width: 0;
   padding: 12px 16px 16px;
 }
@@ -2393,7 +2394,7 @@ small {
   background: #f7fafb;
   font-size: 12px;
 }
-.grid-controls > button,
+.grid-toolbar-actions > button,
 .grid-controls .frame-range-slider-value,
 .grid-controls > .depth-mode-controls,
 .grid-region > .depth-mode-controls,
@@ -2458,11 +2459,46 @@ small {
   align-items: center;
   gap: 6px;
 }
-.grid-export-trigger {
+.grid-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-inline-start: auto;
+  max-width: 100%;
 }
-.grid-loading + .grid-export-trigger {
-  margin-inline-start: 0;
+
+@container grid-viewer (max-width: 1100px) {
+  .grid-toolbar-actions {
+    margin-inline-start: 0;
+  }
+}
+
+@container grid-viewer (max-width: 900px) {
+  .grid-frame-controls {
+    padding-inline: 0;
+    border-inline: 0;
+  }
+}
+
+@container grid-viewer (max-width: 620px) {
+  .grid-frame-controls {
+    flex-basis: 100%;
+  }
+  .grid-frame-controls .frame-range-slider {
+    flex: 1 1 auto;
+  }
+  .grid-frame-controls .frame-range-slider-track {
+    flex: 1 1 70px;
+    min-width: 70px;
+  }
+}
+
+@container grid-viewer (max-width: 445px) {
+  .grid-region {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
 }
 .grid-export-actions {
   display: grid;
@@ -2569,7 +2605,6 @@ small {
   display: flex;
   align-items: center;
   gap: 6px 10px;
-  margin-inline-start: auto;
   color: #617582;
   font-size: 12px;
   white-space: nowrap;

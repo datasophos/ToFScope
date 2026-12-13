@@ -622,4 +622,39 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   await toggle.uncheck();
   await expect(columns).toHaveText("Signals (1)");
   await expect(tiles).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  const actions = toolbar.getByRole("group", { name: "Grid actions" });
+  const displayAction = actions.getByRole("button", { name: "Display options" });
+  const exportAction = actions.getByRole("button", { name: "Export…" });
+  const frameControls = toolbar.getByRole("group", { name: "Grid frame range" });
+  for (const windowWidth of [950, 768, 640, 480, 360, 320]) {
+    await page.setViewportSize({ width: windowWidth, height: 900 });
+    const displayBox = (await displayAction.boundingBox())!;
+    const exportBox = (await exportAction.boundingBox())!;
+    if (windowWidth === 320) {
+      expect(exportBox.x).toBeCloseTo(displayBox.x);
+      expect(exportBox.y).toBeGreaterThan(displayBox.y);
+    } else {
+      expect(exportBox.y).toBeCloseTo(displayBox.y);
+    }
+    const bounds = await toolbar.evaluate((el) => ({
+      visible: el.clientWidth,
+      used: el.scrollWidth,
+    }));
+    expect(bounds.used).toBeLessThanOrEqual(bounds.visible);
+  }
+  await expect(region).toHaveCSS("border-inline-start-width", "0px");
+  await expect(frameControls).toHaveCSS("border-inline-start-width", "0px");
+  const narrowRange = (await frameControls.boundingBox())!;
+  const narrowActions = (await actions.boundingBox())!;
+  expect(narrowActions.y).toBeGreaterThanOrEqual(narrowRange.y + narrowRange.height);
+
+  await page.setViewportSize({ width: 950, height: 900 });
+  await modes.getByRole("button", { name: "Top (XY)", exact: true }).click();
+  await expect(exportAction).toBeEnabled();
+  expect((await exportAction.boundingBox())!.y).toBeCloseTo(
+    (await displayAction.boundingBox())!.y,
+  );
+
 });

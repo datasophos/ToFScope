@@ -472,187 +472,229 @@ export function GridScreen({
             </label>
           )}
         </div>
-        <button
-          aria-expanded={displayOpen}
-          aria-haspopup="dialog"
-          onClick={() => setDisplayOpen(!displayOpen)}
+        <div
+          className="grid-toolbar-actions"
+          role="group"
+          aria-label="Grid actions"
         >
-          Display options
-        </button>
-        {active && displayOpen && (
-          <ToolPopover
-            title="Grid display"
-            className="grid-signal-popover"
-            width={300}
-            onClose={() => setDisplayOpen(false)}
+          <button
+            aria-expanded={displayOpen}
+            aria-haspopup="dialog"
+            onClick={() => setDisplayOpen(!displayOpen)}
           >
-            <div className="image-display-colormap">
-              <span>SIMS colormap</span>
-              <ColormapPicker
-                label="SIMS colormap"
-                value={palette}
-                options={simsColormapOptions}
-                reversed={reversed}
-                onChange={(value) =>
-                  updateGrid({ colormap: value as GridView["colormap"] })
-                }
-              />
-            </div>
-            <label className="popover-check-row">
-              <span className="signal-choice">
-                <input
-                  type="checkbox"
-                  checked={reversed}
-                  onChange={(event) =>
-                    updateGrid({ colormap_reversed: event.target.checked })
+            Display options
+          </button>
+          {active && displayOpen && (
+            <ToolPopover
+              title="Grid display"
+              className="grid-signal-popover"
+              width={300}
+              onClose={() => setDisplayOpen(false)}
+            >
+              <div className="image-display-colormap">
+                <span>SIMS colormap</span>
+                <ColormapPicker
+                  label="SIMS colormap"
+                  value={palette}
+                  options={simsColormapOptions}
+                  reversed={reversed}
+                  onChange={(value) =>
+                    updateGrid({ colormap: value as GridView["colormap"] })
                   }
                 />
-              </span>
-              Reverse colormap
-            </label>
-            <button
-              type="button"
-              className="grid-levels-toggle"
-              aria-expanded={levelsOpen}
-              aria-controls={levelsId}
-              disabled={!ready}
-              onClick={() => setLevelsOpen(!levelsOpen)}
-            >
-              Intensity levels
-              <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
-            </button>
-            <div id={levelsId} hidden={!levelsOpen}>
-              {levelsOpen && ready && selectedLevelSignal && (
-                <GridIntensityLevels
-                  signals={signals}
-                  signalId={selectedLevelSignal}
-                  onSelect={setLevelSignal}
-                  panels={panels}
-                  maximum={maxima.get(selectedLevelSignal) ?? 0}
-                  levels={customLevels[levelKey(selectedLevelSignal)]}
-                  onChange={(limits) =>
-                    setCustomLevels((current) => ({
-                      ...current,
-                      [levelKey(selectedLevelSignal)]: limits,
-                    }))
-                  }
-                />
-              )}
-            </div>
-            <div
-              className="grid-display-choice"
-              role="group"
-              aria-label="Tile size"
-            >
-              <strong>Tile size</strong>
-              <div className="depth-mode-controls">
-                {(["fit", "small", "medium", "large"] as const).map((size) => (
-                  <button
-                    key={size}
-                    aria-pressed={tileSize === size}
-                    onClick={() => updateGrid({ tile_size: size })}
-                  >
-                    {size.charAt(0).toUpperCase() + size.slice(1)}
-                  </button>
-                ))}
               </div>
-            </div>
-            {depth && (
-              <div
-                className="grid-display-choice"
-                role="group"
-                aria-label="Colorbar scale"
-              >
-                <strong>Colorbar scale</strong>
-                <div className="depth-mode-controls">
-                  <button
-                    aria-pressed={!fixed}
-                    onClick={() => updateGrid({ fixed_scale: false })}
-                  >
-                    Individual
-                  </button>
-                  <button
-                    aria-pressed={fixed}
-                    onClick={() => updateGrid({ fixed_scale: true })}
-                    title="Use one scale per signal across all depth windows"
-                  >
-                    Fixed per signal
-                  </button>
-                </div>
-              </div>
-            )}
-            {(
-              [
-                ["show_axes", "Axes and ticks", showAxes],
-                ["show_scale_bar", "Spatial scale bar", showScaleBar],
-                ["show_colorbar", "Intensity colorbar", showColorbar],
-              ] as const
-            ).map(([key, label, checked]) => (
-              <label className="popover-check-row" key={key}>
+              <label className="popover-check-row">
                 <span className="signal-choice">
                   <input
                     type="checkbox"
-                    checked={checked}
+                    checked={reversed}
                     onChange={(event) =>
-                      updateGrid({ [key]: event.target.checked })
+                      updateGrid({ colormap_reversed: event.target.checked })
                     }
                   />
                 </span>
-                <span>{label}</span>
+                Reverse colormap
               </label>
-            ))}
-          </ToolPopover>
-        )}
-        <button
-          aria-expanded={columnsOpen}
-          aria-haspopup="dialog"
-          onClick={() => setColumnsOpen(!columnsOpen)}
-        >
-          Signals ({signals.length})
-        </button>
-        {active && columnsOpen && (
-          <ToolPopover
-            title="Signals to show in grid"
-            className="grid-signal-popover"
-            width={230}
-            onClose={() => setColumnsOpen(false)}
-          >
-            <div className="signal-rows grid-signal-rows">
-              {supportsSe && (
-                <label className="popover-check-row">
-                  <span className="signal-choice">
-                    <input
-                      type="checkbox"
-                      checked={showSe}
-                      onChange={(event) => setShowSe(event.target.checked)}
-                    />
-                  </span>
-                  <span>SE image</span>
-                </label>
+              <button
+                type="button"
+                className="grid-levels-toggle"
+                aria-expanded={levelsOpen}
+                aria-controls={levelsId}
+                disabled={!ready}
+                onClick={() => setLevelsOpen(!levelsOpen)}
+              >
+                Intensity levels
+                <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
+              </button>
+              <div id={levelsId} hidden={!levelsOpen}>
+                {levelsOpen && ready && selectedLevelSignal && (
+                  <GridIntensityLevels
+                    signals={signals}
+                    signalId={selectedLevelSignal}
+                    onSelect={setLevelSignal}
+                    panels={panels}
+                    maximum={maxima.get(selectedLevelSignal) ?? 0}
+                    levels={customLevels[levelKey(selectedLevelSignal)]}
+                    onChange={(limits) =>
+                      setCustomLevels((current) => ({
+                        ...current,
+                        [levelKey(selectedLevelSignal)]: limits,
+                      }))
+                    }
+                  />
+                )}
+              </div>
+              <div
+                className="grid-display-choice"
+                role="group"
+                aria-label="Tile size"
+              >
+                <strong>Tile size</strong>
+                <div className="depth-mode-controls">
+                  {(["fit", "small", "medium", "large"] as const).map(
+                    (size) => (
+                      <button
+                        key={size}
+                        aria-pressed={tileSize === size}
+                        onClick={() => updateGrid({ tile_size: size })}
+                      >
+                        {size.charAt(0).toUpperCase() + size.slice(1)}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+              {depth && (
+                <div
+                  className="grid-display-choice"
+                  role="group"
+                  aria-label="Colorbar scale"
+                >
+                  <strong>Colorbar scale</strong>
+                  <div className="depth-mode-controls">
+                    <button
+                      aria-pressed={!fixed}
+                      onClick={() => updateGrid({ fixed_scale: false })}
+                    >
+                      Individual
+                    </button>
+                    <button
+                      aria-pressed={fixed}
+                      onClick={() => updateGrid({ fixed_scale: true })}
+                      title="Use one scale per signal across all depth windows"
+                    >
+                      Fixed per signal
+                    </button>
+                  </div>
+                </div>
               )}
-              {readySignals.map(({ id, name }) => (
-                <label key={id} className="popover-check-row">
+              {(
+                [
+                  ["show_axes", "Axes and ticks", showAxes],
+                  ["show_scale_bar", "Spatial scale bar", showScaleBar],
+                  ["show_colorbar", "Intensity colorbar", showColorbar],
+                ] as const
+              ).map(([key, label, checked]) => (
+                <label className="popover-check-row" key={key}>
                   <span className="signal-choice">
                     <input
                       type="checkbox"
-                      checked={!hidden.has(id)}
-                      onChange={(event) => {
-                        const visible = event.target.checked;
-                        updateGrid((current) => {
-                          const next = new Set(current.hidden_signal_ids);
-                          if (visible) next.delete(id);
-                          else next.add(id);
-                          return { hidden_signal_ids: [...next] };
-                        });
-                      }}
+                      checked={checked}
+                      onChange={(event) =>
+                        updateGrid({ [key]: event.target.checked })
+                      }
                     />
                   </span>
-                  <span>{name}</span>
+                  <span>{label}</span>
                 </label>
               ))}
-            </div>
-          </ToolPopover>
-        )}
+            </ToolPopover>
+          )}
+          <button
+            aria-expanded={columnsOpen}
+            aria-haspopup="dialog"
+            onClick={() => setColumnsOpen(!columnsOpen)}
+          >
+            Signals ({signals.length})
+          </button>
+          {active && columnsOpen && (
+            <ToolPopover
+              title="Signals to show in grid"
+              className="grid-signal-popover"
+              width={230}
+              onClose={() => setColumnsOpen(false)}
+            >
+              <div className="signal-rows grid-signal-rows">
+                {supportsSe && (
+                  <label className="popover-check-row">
+                    <span className="signal-choice">
+                      <input
+                        type="checkbox"
+                        checked={showSe}
+                        onChange={(event) => setShowSe(event.target.checked)}
+                      />
+                    </span>
+                    <span>SE image</span>
+                  </label>
+                )}
+                {readySignals.map(({ id, name }) => (
+                  <label key={id} className="popover-check-row">
+                    <span className="signal-choice">
+                      <input
+                        type="checkbox"
+                        checked={!hidden.has(id)}
+                        onChange={(event) => {
+                          const visible = event.target.checked;
+                          updateGrid((current) => {
+                            const next = new Set(current.hidden_signal_ids);
+                            if (visible) next.delete(id);
+                            else next.add(id);
+                            return { hidden_signal_ids: [...next] };
+                          });
+                        }}
+                      />
+                    </span>
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
+            </ToolPopover>
+          )}
+          <button
+            className="grid-export-trigger"
+            aria-expanded={exportOpen}
+            aria-haspopup="dialog"
+            disabled={!ready || !!exporting}
+            onClick={() => setExportOpen(!exportOpen)}
+          >
+            <PlotToolbarIcon action="download" />
+            Export…
+          </button>
+          {active && exportOpen && (
+            <ToolPopover
+              title="Export grid"
+              className="grid-signal-popover"
+              width={190}
+              onClose={() => setExportOpen(false)}
+            >
+              <div className="grid-export-actions">
+                {(["png", "pdf", "pptx"] as const).map((format) => (
+                  <button
+                    key={format}
+                    disabled={!ready || !!exporting}
+                    onClick={() => {
+                      setExportOpen(false);
+                      void exportFile(format);
+                    }}
+                  >
+                    <PlotToolbarIcon action={exportIcons[format]} />
+                    {format.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </ToolPopover>
+          )}
+        </div>
         {!!inputs.length && !ready && !error && (
           <div className="grid-loading" role="status">
             <progress
@@ -670,40 +712,6 @@ export function GridScreen({
               {loaded} / {inputs.length}
             </label>
           </div>
-        )}
-        <button
-          className="grid-export-trigger"
-          aria-expanded={exportOpen}
-          aria-haspopup="dialog"
-          disabled={!ready || !!exporting}
-          onClick={() => setExportOpen(!exportOpen)}
-        >
-          <PlotToolbarIcon action="download" />
-          Export…
-        </button>
-        {active && exportOpen && (
-          <ToolPopover
-            title="Export grid"
-            className="grid-signal-popover"
-            width={190}
-            onClose={() => setExportOpen(false)}
-          >
-            <div className="grid-export-actions">
-              {(["png", "pdf", "pptx"] as const).map((format) => (
-                <button
-                  key={format}
-                  disabled={!ready || !!exporting}
-                  onClick={() => {
-                    setExportOpen(false);
-                    void exportFile(format);
-                  }}
-                >
-                  <PlotToolbarIcon action={exportIcons[format]} />
-                  {format.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </ToolPopover>
         )}
       </div>
       {(error || failure) && <p role="alert">{error || failure}</p>}
