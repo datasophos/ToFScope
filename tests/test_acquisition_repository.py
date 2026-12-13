@@ -41,6 +41,25 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaises(PermissionError), self.repo.metadata("denied", a):
             pass
 
+    def test_se_shape_uses_sims_dimensions_when_window_has_no_se_frames(self):
+        dataset = self.repo.open("a", "a.h5")
+        self.assertEqual(self.repo.se_shape("a", dataset, 2, 2), (1, 2))
+
+    def test_metadata_rejects_invalid_se_image_layouts(self):
+        import h5py
+
+        for name, shape in (("missing", None), ("rank", (2,)), ("empty", (0, 2))):
+            with self.subTest(layout=name):
+                path = self.root / f"{name}.h5"
+                make_acquisition(path)
+                with h5py.File(path, "r+") as handle:
+                    image = handle["FIBImages/Image0000"]
+                    del image["Data"]
+                    if shape is not None:
+                        image.create_dataset("Data", shape=shape, dtype="f4")
+                with self.assertRaisesRegex(ValueError, "Invalid SE image layout"):
+                    self.repo.open("a", path.name)
+
     def test_escape_malformed_and_stale(self):
         for path in ["../a.h5", "/etc/passwd", "missing.h5"]:
             with self.assertRaises(ValueError):
