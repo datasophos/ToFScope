@@ -15,6 +15,7 @@ import { ColormapPicker } from "../shared/ColormapPicker";
 import {
   gridExceedsBudget,
   gridRaster,
+  gridPalette,
   partitionFrames,
   type GridCell,
 } from "./gridModel";
@@ -126,6 +127,7 @@ export function GridScreen({
   const [scrollTop, setScrollTop] = useState(0);
   const [gridWidth, setGridWidth] = useState(0);
   const host = useRef<HTMLElement>(null);
+  const [showSe, setShowSe] = useState(false);
   useEffect(() => {
     const node = host.current;
     if (!node) return;
@@ -137,7 +139,7 @@ export function GridScreen({
   }, []);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [signalsOpen, setSignalsOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const [firstDraft, setFirstDraft] = useState<string>();
   const [lastDraft, setLastDraft] = useState<string>();
   const [widthDraft, setWidthDraft] = useState<string>();
@@ -209,7 +211,11 @@ export function GridScreen({
   const frameCount = end - start + 1;
   const width = grid?.window_width ?? Math.max(1, Math.ceil(frameCount / 5));
   const readySignals = analysis.signals.filter((signal) => signal.recipe);
-  const signals = readySignals.filter((signal) => !hidden.has(signal.id));
+  const supportsSe = analysis.has_se && (mode === "xy" || depth);
+  const signals = [
+    ...(supportsSe && showSe ? [{ id: "@se", name: "SE image" }] : []),
+    ...readySignals.filter((signal) => !hidden.has(signal.id)),
+  ];
   const [x0, x1, y0, y1] = analysis.roi;
   const roiWidth = x1 - x0 + 1;
   const roiHeight = y1 - y0 + 1;
@@ -518,20 +524,32 @@ export function GridScreen({
           </ToolPopover>
         )}
         <button
-          aria-expanded={signalsOpen}
+          aria-expanded={columnsOpen}
           aria-haspopup="dialog"
-          onClick={() => setSignalsOpen(!signalsOpen)}
+          onClick={() => setColumnsOpen(!columnsOpen)}
         >
           Signals ({signals.length})
         </button>
-        {active && signalsOpen && (
+        {active && columnsOpen && (
           <ToolPopover
             title="Signals to show in grid"
             className="grid-signal-popover"
             width={230}
-            onClose={() => setSignalsOpen(false)}
+            onClose={() => setColumnsOpen(false)}
           >
             <div className="signal-rows grid-signal-rows">
+              {supportsSe && (
+                <label className="popover-check-row">
+                  <span className="signal-choice">
+                    <input
+                      type="checkbox"
+                      checked={showSe}
+                      onChange={(event) => setShowSe(event.target.checked)}
+                    />
+                  </span>
+                  <span>SE image</span>
+                </label>
+              )}
               {readySignals.map(({ id, name }) => (
                 <label key={id} className="popover-check-row">
                   <span className="signal-choice">
@@ -565,7 +583,9 @@ export function GridScreen({
             />
             <label
               htmlFor="grid-loading-progress"
-              style={{ minWidth: `${Math.max(2, String(inputs.length).length) * 2 + 3}ch` }}
+              style={{
+                minWidth: `${Math.max(2, String(inputs.length).length) * 2 + 3}ch`,
+              }}
             >
               {loaded} / {inputs.length}
             </label>
@@ -614,8 +634,8 @@ export function GridScreen({
       {tooLarge && (
         <p role="alert">
           This grid exceeds the browser limit of 1,024 projections or 16 million
-          pixels. Narrow the ROI or frame range, hide signals, or use wider depth
-          windows.
+          pixels. Narrow the ROI or frame range, hide signals, or use wider
+          depth windows.
         </p>
       )}
       {!signals.length && <p>Select at least one signal.</p>}
@@ -657,19 +677,35 @@ export function GridScreen({
                 const panel =
                   panels[(row + firstRow) * signals.length + column];
                 return (
-                  <div className="grid-tile" key={id}>
+                  <div
+                    className="grid-tile"
+                    key={id}
+                    aria-label={
+                      id === "@se"
+                        ? `SE image, frames ${windowLabel(window)}`
+                        : undefined
+                    }
+                    role={id === "@se" ? "group" : undefined}
+                  >
                     {!depth && <strong>{name}</strong>}
-                    {panel ? (
+                    {panel &&
+                    (id !== "@se" ||
+                      panel.coverage?.some((values) =>
+                        values.some(Boolean),
+                      )) ? (
                       <GridTile
                         panel={panel}
-                        palette={palette}
-                        reversed={reversed}
+                        {...gridPalette(panel, palette, reversed)}
                         features={features}
                         maximum={maximum(panel)}
                       />
                     ) : (
                       <div className="grid-tile-image">
-                        {error ? "Unavailable" : "Loading…"}
+                        {panel
+                          ? "No SE data"
+                          : error
+                            ? "Unavailable"
+                            : "Loading…"}
                       </div>
                     )}
                   </div>
@@ -681,7 +717,9 @@ export function GridScreen({
             <div
               aria-hidden="true"
               className="grid-spacer"
-              style={{ height: (windows.length - lastRow) * depthRowHeight }}
+              style={{
+                height: (windows.length - lastRow) * depthRowHeight,
+              }}
             />
           )}
         </div>

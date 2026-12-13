@@ -60,3 +60,13 @@ export type GridCell = {
   panel: Panel;
   maximum: number;
 };
+
+export function gridPalette(
+  panel: Panel,
+  palette: Panel["palette"],
+  reversed: boolean,
+): { palette: Panel["palette"]; reversed: boolean } {
+  return panel.signal_id === "@se"
+    ? { palette: "gray", reversed: false }
+    : { palette, reversed };
+}

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError, request, type Analysis, type Panel } from "../api/client";
 import type { components } from "../api/generated";
+import { gridExceedsBudget } from "./gridModel";
 
 type Tile = components["schemas"]["GridTileInput"];
 
@@ -57,6 +58,12 @@ export function useGridProjections(
     if (!pending.size) return;
     const controller = new AbortController();
     let loaded = inputs.length - pending.size;
+    const pixelCount = (panel: Panel) =>
+      panel.axes[0].values.length * panel.axes[1].values.length;
+    let pixels = panels.reduce(
+      (total, panel) => total + (panel ? pixelCount(panel) : 0),
+      0,
+    );
     function publish(error?: string) {
       const next = {
         key,
@@ -113,6 +120,14 @@ export function useGridProjections(
           }
           const batch = await fetchBatch(indices.map((index) => inputs[index]));
           if (controller.signal.aborted) return;
+          pixels += batch.reduce(
+            (total, panel) => total + pixelCount(panel),
+            0,
+          );
+          if (gridExceedsBudget(1, pixels))
+            throw new Error(
+              "This grid exceeds 16 million pixels. Hide signals or use wider depth windows.",
+            );
           for (const [offset, index] of indices.entries()) {
             const panel = batch[offset];
             panels[index] = panel;
@@ -126,8 +141,7 @@ export function useGridProjections(
           publish();
         }
       } catch (error) {
-        if (!controller.signal.aborted)
-          publish(String(error));
+        if (!controller.signal.aborted) publish(String(error));
       }
     }
     void load();
@@ -136,5 +150,10 @@ export function useGridProjections(
 
   return result.key === key
     ? result
-    : { panels: [], loaded: 0, maxima: new Map<string, number>(), error: undefined };
+    : {
+        panels: [],
+        loaded: 0,
+        maxima: new Map<string, number>(),
+        error: undefined,
+      };
 }

@@ -139,3 +139,56 @@ class GridApiTests(unittest.TestCase):
                 ).status_code,
                 404,
             )
+
+    def test_se_tiles_average_only_the_requested_frames_and_valid_pixels(self):
+        from fastapi.testclient import TestClient
+        from service_fixture import setup_case
+
+        from tofscope.api.app import create_app
+
+        setup_case(
+            self,
+            mode="proxy",
+            trusted_proxies=("testclient",),
+            public_origin="http://testserver",
+        )
+        headers = {"x-tofscope-user": "grid", "Origin": "http://testserver"}
+        with TestClient(create_app(self.settings)) as client:
+            response = client.post(
+                "/api/v1/analyses", headers=headers, json={"relative_path": "a.h5"}
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            analysis = response.json()
+            endpoint = f"/api/v1/analyses/{analysis['id']}/grid/projections"
+            tile = {"signal_id": "@se", "orientation": "xy"}
+            response = client.post(
+                endpoint,
+                headers=headers,
+                json={
+                    "revision": analysis["revision"],
+                    "tiles": [
+                        {**tile, "start": 0, "end": 1},
+                        {**tile, "start": 1, "end": 1},
+                        {**tile, "start": 2, "end": 2},
+                    ],
+                },
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            average, single, missing = response.json()["tiles"]
+            self.assertEqual(average["values"], [[4, 6], [8, 10]])
+            self.assertEqual(single["values"], [[6, 8]])
+            self.assertEqual(missing["coverage"], [[False]])
+            self.assertEqual(average["palette"], "gray")
+            self.assertEqual(
+                [t["frame_range"] for t in (average, single, missing)],
+                [[0, 1], [1, 1], [2, 2]],
+            )
+            response = client.post(
+                endpoint,
+                headers=headers,
+                json={
+                    "revision": analysis["revision"],
+                    "tiles": [{**tile, "orientation": "xz", "start": 0, "end": 1}],
+                },
+            )
+            self.assertEqual(response.status_code, 422, response.text)

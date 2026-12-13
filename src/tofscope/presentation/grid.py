@@ -7,8 +7,9 @@ import numpy as np
 from tofscope.application.analyses import CapacityError, Conflict
 from tofscope.application.signals import get_signal
 from tofscope.presentation.data import Panel
-from tofscope.presentation.explore import axis
+from tofscope.presentation.explore import axis, finite_max
 from tofscope.science.projections import project
+from tofscope.storage.explorer import _se_mean, file_key
 
 
 @dataclass
@@ -39,9 +40,27 @@ def projections(services, owner, aid, body):
     x0, x1, y0, y1 = snapshot.roi
     width, height = x1 - x0 + 1, y1 - y0 + 1
     size = 0
+    se_scratch = 0
+    se_names = ()
+    if snapshot.has_se and any(tile.signal_id == "@se" for tile in body.tiles):
+        with services.repository.metadata(owner, snapshot.dataset, aid) as meta:
+            se_names = meta.image_names
     for tile in body.tiles:
         if not 0 <= tile.start <= tile.end < nz:
             raise ValueError("Invalid grid frame extent.")
+        if tile.signal_id == "@se":
+            if not snapshot.has_se or tile.orientation != "xy":
+                raise ValueError("SE tiles require SE data and a top projection.")
+            if tile.start >= len(se_names):
+                size += 1
+                continue
+            rows, columns = services.repository.se_shape(
+                owner, snapshot.dataset, tile.start, tile.end
+            )
+            pixels = rows * columns
+            size += pixels
+            se_scratch = max(se_scratch, pixels * 32)
+            continue
         size += (
             width * height
             if tile.orientation == "xy"
@@ -50,7 +69,7 @@ def projections(services, owner, aid, body):
                 * (height if tile.orientation == "yz" else width)
             )
         )
-    estimate = size * 96 + 4096
+    estimate = size * 96 + se_scratch + 4096
     if estimate > services.presenter.settings.response_bytes * 4:
         raise CapacityError(
             "Projection batch is too large. Narrow the ROI or frame range."
@@ -65,6 +84,30 @@ def projections(services, owner, aid, body):
         if orientations & {"xy", "yz"}:
             spatial["y"] = spatial_axis("y", ny, y0, y1, snapshot.fov_um)
         for signal_id, group in groupby(ordered, key=lambda item: item[1].signal_id):
+            if signal_id == "@se":
+                with services.repository.access(owner, snapshot.dataset) as path:
+                    key = file_key(path)
+                    for index, tile in group:
+                        frames = (tile.start, tile.end)
+                        image, _ = _se_mean.__wrapped__(key, se_names, *frames)
+                        if image is None:
+                            image = np.full((1, 1), np.nan)
+                        rows, columns = image.shape
+                        result[index] = services.presenter.panel(
+                            "image",
+                            [
+                                axis("x", "native pixel", np.arange(columns)),
+                                axis("y", "native pixel", np.arange(rows)),
+                            ],
+                            values=image,
+                            signal_id=signal_id,
+                            signal_name="SE image",
+                            frame_range=frames,
+                            palette="gray",
+                            intensity_range=(0, finite_max(image)),
+                            aggregation="unregistered SE mean / actual pixel coverage",
+                        )
+                continue
             signal = get_signal(snapshot, signal_id)
             recipe = signal.recipe
             if recipe is None:

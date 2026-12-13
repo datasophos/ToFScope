@@ -399,7 +399,9 @@ test("save and reopen restores grid settings and signal visibility", async ({
 
   await page.getByRole("button", { name: /^Signals \(\d+\)$/ }).click();
   const picker = page.getByRole("dialog", { name: "Signals to show in grid" });
-  const firstSignal = picker.getByRole("checkbox").first();
+  const firstSignal = picker
+    .getByRole("checkbox", { name: /^(?!SE image$)/ })
+    .first();
   await firstSignal.click();
   await expect(firstSignal).not.toBeChecked();
   await page.keyboard.press("Escape");
@@ -472,4 +474,64 @@ test("shows stable projection progress while the grid loads", async ({ page }) =
   release();
   await expect(progress).toBeHidden();
   await expect(page.getByRole("button", { name: "Export…" })).toBeEnabled();
+});
+
+test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({
+    "x-tofscope-user": `grid-se-${Date.now()}`,
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: /Open TOFexplorer/ })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "◫ spatial.h5", exact: true })
+    .dblclick();
+  await page.getByRole("tab", { name: "Grid Viewer" }).click();
+
+  const columns = page.getByRole("button", { name: /^Signals/ });
+  await expect(columns).toHaveText("Signals (1)");
+  await columns.click();
+  const picker = page.getByRole("dialog", { name: "Signals to show in grid" });
+  const toggle = picker.getByRole("checkbox", { name: "SE image" });
+  await expect(toggle).not.toBeChecked();
+  const tiles = page.getByRole("group", { name: /^SE image, frames/ });
+  await expect(tiles).toHaveCount(0);
+  await toggle.check();
+  await expect(columns).toHaveText("Signals (2)");
+  await page.keyboard.press("Escape");
+  const raster = tiles.locator("canvas.grid-projection-raster");
+  await expect(raster).toBeVisible();
+  expect(await raster.evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    return data.every((value, index) =>
+      index % 4 !== 0 || (value === data[index + 1] && value === data[index + 2]),
+    );
+  })).toBe(true);
+
+  await page.getByRole("button", { name: "Depth", exact: true }).click();
+  const width = page.getByLabel("Frames per window");
+  const projections = page.waitForResponse(async (response) => {
+    if (!response.url().endsWith("/grid/projections") || !response.ok()) return false;
+    const { tiles } = await response.json();
+    return tiles.some((tile: { signal_id: string; frame_range: number[] }) =>
+      tile.signal_id === "@se" && tile.frame_range.join(",") === "1,1",
+    );
+  });
+  await width.fill("1");
+  await width.press("Tab");
+  const { tiles: panels } = await (await projections).json();
+  const se = panels.filter((tile: { signal_id: string }) => tile.signal_id === "@se");
+  expect(se.find((tile: { frame_range: number[] }) => tile.frame_range[0] === 1).values)
+    .toEqual([[6, 8]]);
+  await expect(page.getByRole("group", { name: "SE image, frames 2–2" }))
+    .toContainText("No SE data");
+  await expect(page.locator(".grid-heading", { hasText: "SE image" })).toHaveCount(1);
+  await columns.click();
+  await toggle.uncheck();
+  await expect(columns).toHaveText("Signals (1)");
+  await expect(tiles).toHaveCount(0);
 });

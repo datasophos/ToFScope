@@ -1,5 +1,5 @@
 import type { Panel } from "../api/client";
-import { gridRaster, type GridCell } from "./gridModel";
+import { gridPalette, gridRaster, type GridCell } from "./gridModel";
 import { setPngDensity } from "./pngDensity";
 import {
   defaultPlotFeatures,
@@ -58,6 +58,7 @@ function drawTile(
   x = 0,
   y = 0,
 ) {
+  ({ palette, reversed } = gridPalette(cell.panel, palette, reversed));
   const plot = projectionBox(cell.panel.axes, plotWidth, plotHeight, features);
   const box = { ...plot, x: x + plot.x, y: y + plot.y };
   context.drawImage(raster, box.x, box.y, box.w, box.h);
@@ -77,6 +78,7 @@ function cellRaster(
   palette: Panel["palette"],
   reversed: boolean,
 ) {
+  ({ palette, reversed } = gridPalette(cell.panel, palette, reversed));
   return cell.panel.coverage?.some((row) => row.some(Boolean))
     ? gridRaster(cell.panel, palette, cell.maximum, reversed)
     : null;
