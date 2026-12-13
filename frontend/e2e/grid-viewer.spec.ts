@@ -657,4 +657,20 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   expect((await exportAction.boundingBox())!.y).toBeCloseTo(
     (await displayAction.boundingBox())!.y,
   );
+
+  for (const windowWidth of [1133, 1132, 1100]) {
+    await page.setViewportSize({ width: windowWidth, height: 900 });
+    const bar = (await toolbar.boundingBox())!;
+    const frames = (await frameControls.boundingBox())!;
+    const exportBox = (await exportAction.boundingBox())!;
+    expect(exportBox.y).toBeCloseTo(frames.y);
+    expect(bar.x + bar.width - exportBox.x - exportBox.width).toBeCloseTo(9);
+  }
+  await page.setViewportSize({ width: 850, height: 900 });
+  const bar = (await toolbar.boundingBox())!;
+  const frames = (await frameControls.boundingBox())!;
+  const wrapped = (await actions.boundingBox())!;
+  expect(wrapped.y).toBeGreaterThan(frames.y);
+  expect(wrapped.x - bar.x).toBeCloseTo(9);
+
 });
