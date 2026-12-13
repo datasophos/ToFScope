@@ -11,7 +11,7 @@ data, you can add that column in **Top** and **Depth** modes. Each SE tile
 averages available SE images over the same frame range as the ion maps in
 its row.
 
-![Depth mode showing SE and ion maps in the same frame windows.](../assets/tofscope-grid-se.png)
+![Depth mode showing SE, silicon, and aluminum maps from a synthetic device acquisition. Only the first frame window has SE data.](../assets/tofscope-grid-se.png)
 
 Ion maps and SE tiles use the XY region of interest (ROI) defined in the
 Explore view. Without an ROI, they show the full XY field. SE uses the same
@@ -103,7 +103,7 @@ selected signal's depth windows. **Reset** restores the default scale for that
 signal. Grid exports use the displayed limits. The adjustments reset when
 you leave the Grid Viewer.
 
-![Grid Viewer intensity histogram with lower and upper levels for the selected SE signal.](../assets/tofscope-grid-levels.png)
+![Grid Viewer intensity histogram with lower and upper levels for the synthetic device's SE image.](../assets/tofscope-grid-levels.png)
 
 ## Export or save the grid
 

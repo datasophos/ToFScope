@@ -15,6 +15,8 @@ CAPTURES = (
     "tofscope-explore.png",
     "tofscope-grid-top.png",
     "tofscope-grid-depth.png",
+    "tofscope-grid-se.png",
+    "tofscope-grid-levels.png",
     "tofscope-front-projection-xz.png",
     "tofscope-front-projection-yz.png",
     "tofscope-isotope-identification.png",
