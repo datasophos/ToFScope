@@ -560,13 +560,19 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   expect(regionBox.x).toBeGreaterThan(modeBox.x + modeBox.width);
   expect(regionBox.y + regionBox.height / 2).toBeCloseTo(modeBox.y + modeBox.height / 2);
   const regionHelp = region.getByRole("button", { name: "XY region help" });
+  await expect(region).toHaveCSS("border-inline-start-width", "1px");
+  const helpBox = (await regionHelp.boundingBox())!;
+  const fullField = region.getByRole("button", { name: "Full field" });
+  const fullFieldBox = (await fullField.boundingBox())!;
+  expect(helpBox.x).toBeGreaterThan(fullFieldBox.x + fullFieldBox.width);
   await regionHelp.focus();
   const tooltip = page.getByRole("tooltip");
-  await expect(tooltip).toHaveText("You can change the ROI in the Explore view.");
+  await expect(tooltip).toHaveText(
+    "To change the active ROI, use the controls in the Explore view",
+  );
   await page.keyboard.press("Escape");
   await expect(tooltip).toBeHidden();
   const roi = region.getByRole("button", { name: "ROI", exact: true });
-  const fullField = region.getByRole("button", { name: "Full field" });
   await expect(roi).toHaveAttribute("aria-pressed", "true");
 
   const firstSeRaster = page.getByRole("group", { name: "SE image, frames 0–0" })

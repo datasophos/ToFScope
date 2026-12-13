@@ -385,11 +385,6 @@ export function GridScreen({
         </div>
         {hasRoi && (
           <div className="grid-region" role="group" aria-label="XY region">
-            <span>Region</span>
-            <HelpButton
-              label="XY region"
-              content="You can change the ROI in the Explore view."
-            />
             <div className="depth-mode-controls">
               <button aria-pressed={useRoi} onClick={() => setUseRoi(true)}>
                 ROI
@@ -398,6 +393,10 @@ export function GridScreen({
                 Full field
               </button>
             </div>
+            <HelpButton
+              label="XY region"
+              content="To change the active ROI, use the controls in the Explore view"
+            />
           </div>
         )}
         <div

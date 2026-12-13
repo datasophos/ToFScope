@@ -2406,6 +2406,8 @@ small {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #d4dee4;
 }
 .grid-region > .depth-mode-controls,
 .grid-controls > .depth-mode-controls {
