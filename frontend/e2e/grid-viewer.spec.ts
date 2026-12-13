@@ -492,6 +492,8 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
     .dblclick();
   await page.getByRole("tab", { name: "Grid Viewer" }).click();
 
+  const region = page.getByRole("group", { name: "XY region" });
+  await expect(region).toHaveCount(0);
   const columns = page.getByRole("button", { name: /^Signals/ });
   await expect(columns).toHaveText("Signals (1)");
   await columns.click();
@@ -530,6 +532,40 @@ test("Grid Viewer groups grayscale SE tiles into the SIMS depth windows", async 
   await expect(page.getByRole("group", { name: "SE image, frames 2–2" }))
     .toContainText("No SE data");
   await expect(page.locator(".grid-heading", { hasText: "SE image" })).toHaveCount(1);
+
+  const roiResponse = await page.evaluate(async () => {
+    const session = await (await fetch("/api/v1/auth/session")).json();
+    const [analysis] = await (await fetch("/api/v1/analyses")).json();
+    const response = await fetch(`/api/v1/analyses/${analysis.id}/commands`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": session.csrf,
+      },
+      body: JSON.stringify({
+        request_id: crypto.randomUUID(),
+        expected_revision: analysis.revision,
+        dataset_generation: analysis.dataset.generation,
+        command: { type: "set_roi", roi: [0, 1, 0, 3] },
+      }),
+    });
+    return response.status;
+  });
+  expect(roiResponse).toBe(200);
+  const roi = region.getByRole("button", { name: "ROI", exact: true });
+  const fullField = region.getByRole("button", { name: "Full field" });
+  await expect(roi).toHaveAttribute("aria-pressed", "true");
+
+  const firstSeRaster = page.getByRole("group", { name: "SE image, frames 0–0" })
+    .locator("canvas.grid-projection-raster");
+  await expect(firstSeRaster).toHaveAttribute("width", "1");
+  await fullField.click();
+  await expect(fullField).toHaveAttribute("aria-pressed", "true");
+  await expect(firstSeRaster).toHaveAttribute("width", "2");
+  await expect(width).toHaveValue("1");
+  await roi.click();
+  await expect(firstSeRaster).toHaveAttribute("width", "1");
+
   await columns.click();
   await toggle.uncheck();
   await expect(columns).toHaveText("Signals (1)");

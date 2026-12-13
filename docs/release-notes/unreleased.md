@@ -2,3 +2,4 @@
 - ToFScope can now print a one-time browser link with the `--print-url` argument, so you can open the service in your chosen browser or private window.
 - Raw acquisition preparation is now about 40% faster in benchmarking, because ToFScope now copies and integrates events in one pass, reading each frame once. It also reuses peak window lookups, reduces temporary allocations during waveform integration, and writes large ion maps one channel at a time.
 - The Grid Viewer now shows SE images alongside ion maps in Top and Depth modes. Both use the selected XY region of interest. You can show or hide SE and SIMS signals with the Signals button, which counts visible signals. In Depth mode, the SE column averages the available images within each row’s frame window.
+- When an XY region of interest is selected, the Grid Viewer shows which area is active and lets you switch between the ROI and the full field without changing the frame range.

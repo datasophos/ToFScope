@@ -128,6 +128,7 @@ export function GridScreen({
   const [gridWidth, setGridWidth] = useState(0);
   const host = useRef<HTMLElement>(null);
   const [showSe, setShowSe] = useState(false);
+  const [useRoi, setUseRoi] = useState(true);
   useEffect(() => {
     const node = host.current;
     if (!node) return;
@@ -216,7 +217,10 @@ export function GridScreen({
     ...(supportsSe && showSe ? [{ id: "@se", name: "SE image" }] : []),
     ...readySignals.filter((signal) => !hidden.has(signal.id)),
   ];
-  const [x0, x1, y0, y1] = analysis.roi;
+  const fullField = [0, analysis.shape[2] - 1, 0, analysis.shape[1] - 1];
+  const hasRoi = analysis.roi.some((edge, index) => edge !== fullField[index]);
+  const showFullField = hasRoi && !useRoi;
+  const [x0, x1, y0, y1] = showFullField ? fullField : analysis.roi;
   const roiWidth = x1 - x0 + 1;
   const roiHeight = y1 - y0 + 1;
   const tilePixels =
@@ -271,6 +275,7 @@ export function GridScreen({
     analysis,
     inputs,
     visibleRow * signals.length,
+    !showFullField,
   );
   const ready = inputs.length > 0 && loaded === inputs.length;
   const maximum = (panel: Panel) =>
@@ -296,7 +301,6 @@ export function GridScreen({
             : undefined,
         };
       });
-      const [x0, x1, y0, y1] = analysis.roi;
       const firstWindow = windows[0];
       const lastWindow = windows.at(-1);
       const windowNote =
@@ -320,7 +324,7 @@ export function GridScreen({
         reversed,
         [
           depth ? "" : `Frames ${start}–${end}`,
-          `ROI (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
+          `${showFullField ? "Full field" : "ROI"} (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
           depth && fixed
             ? "Images of the same signal share a color scale."
             : "Each image has its own color scale.",
@@ -626,6 +630,19 @@ export function GridScreen({
           </ToolPopover>
         )}
       </div>
+      {hasRoi && (
+        <div className="grid-region" role="group" aria-label="XY region">
+          <span>Region</span>
+          <div className="depth-mode-controls">
+            <button aria-pressed={useRoi} onClick={() => setUseRoi(true)}>
+              ROI
+            </button>
+            <button aria-pressed={!useRoi} onClick={() => setUseRoi(false)}>
+              Full field
+            </button>
+          </div>
+        </div>
+      )}
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {exporting && <p role="status">{exporting}</p>}
       {!windows.length && (

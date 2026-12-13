@@ -1030,6 +1030,11 @@
             "minItems": 1,
             "title": "Tiles",
             "type": "array"
+          },
+          "use_roi": {
+            "default": true,
+            "title": "Use Roi",
+            "type": "boolean"
           }
         },
         "required": [

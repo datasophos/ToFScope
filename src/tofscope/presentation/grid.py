@@ -49,7 +49,8 @@ def projections(services, owner, aid, body):
         if snapshot.revision != body.revision:
             raise Conflict("Analysis revision changed.", snapshot.revision)
     nz, ny, nx, _ = snapshot.shape
-    x0, x1, y0, y1 = snapshot.roi
+    roi = snapshot.roi if body.use_roi else (0, nx - 1, 0, ny - 1)
+    x0, x1, y0, y1 = roi
     width, height = x1 - x0 + 1, y1 - y0 + 1
     size = 0
     se_scratch = 0
@@ -142,7 +143,7 @@ def projections(services, owner, aid, body):
                         lease.array,
                         recipe.frames,
                         frames,
-                        snapshot.roi,
+                        roi,
                         tile.orientation,
                     )
                     axes = (

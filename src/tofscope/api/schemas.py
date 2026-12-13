@@ -103,4 +103,5 @@ class GridTileInput(StrictModel):
 
 class GridProjectionInput(StrictModel):
     revision: StrictInt = Field(ge=0)
+    use_roi: StrictBool = True
     tiles: list[GridTileInput] = Field(min_length=1, max_length=16)

@@ -16,7 +16,10 @@ its row.
 Ion maps and SE tiles use the XY region of interest (ROI) defined in the
 Explore view. Without an ROI, they show the full XY field. SE uses the same
 spatial mapping as the 3D view, so the crop covers the same area even when
-SE and SIMS images have different pixel counts.
+SE and SIMS images have different pixel counts. When an ROI is selected, the
+**Region** control shows whether the grid is using the ROI or the full XY
+field. You can select **Full field** to see the whole area and select **ROI**
+to return to your crop. The frame range and window width apply in both cases.
 For instructions on defining signals and changing the ROI, see
 [Signals and views](10-signals-and-views.qmd).
 

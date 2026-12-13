@@ -217,3 +217,21 @@ class GridApiTests(unittest.TestCase):
             self.assertEqual(panel["values"], [[6], [9]])
             self.assertEqual(panel["axes"][0]["boundaries"], [10, 20])
             self.assertEqual(panel["axes"][0]["unit"], "µm")
+
+            tiles = [
+                {**tile, "start": 1, "end": 1},
+                {**tile, "signal_id": analysis["signals"][0]["id"], "start": 1, "end": 1},
+            ]
+            payload = {"revision": command.json()["revision"], "tiles": tiles}
+            full = client.post(endpoint, headers=headers, json={**payload, "use_roi": False})
+            self.assertEqual(full.status_code, 200, full.text)
+            se, sims = full.json()["tiles"]
+            self.assertEqual(se["values"], [[6, 8]])
+            self.assertEqual(sims["values"], [[12, 13]])
+            self.assertEqual(se["axes"][0]["boundaries"], [0, 10, 20])
+            self.assertEqual(sims["axes"][0]["boundaries"], [0, 10, 20])
+            self.assertEqual(se["frame_range"], [1, 1])
+            self.assertEqual(sims["frame_range"], [1, 1])
+            stored = client.get(f"/api/v1/analyses/{analysis['id']}", headers=headers)
+            self.assertEqual(stored.json()["roi"], [1, 1, 0, 0])
+            self.assertEqual(stored.json()["revision"], command.json()["revision"])

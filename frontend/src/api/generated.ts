@@ -964,6 +964,11 @@ export interface components {
       revision: number;
       /** Tiles */
       tiles: components["schemas"]["GridTileInput"][];
+      /**
+       * Use Roi
+       * @default true
+       */
+      use_roi: boolean;
     };
     /** GridProjections */
     GridProjections: {

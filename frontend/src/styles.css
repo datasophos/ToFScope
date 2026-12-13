@@ -2400,11 +2400,22 @@ small {
   min-height: var(--grid-control-height);
   border-radius: var(--grid-control-radius);
 }
+.grid-region {
+  --grid-control-height: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.grid-region > .depth-mode-controls,
 .grid-controls > .depth-mode-controls {
   flex: 0 1 auto;
   flex-wrap: wrap;
   background: #eef2f4;
 }
+.grid-region > .depth-mode-controls button,
 .grid-controls > .depth-mode-controls button {
   border: 0;
   color: #526b7a;
@@ -2412,9 +2423,11 @@ small {
   min-height: calc(var(--grid-control-height) - 6px);
   padding: 3px 8px;
 }
+.grid-region > .depth-mode-controls button:hover,
 .grid-controls > .depth-mode-controls button:hover {
   background: #dbe5eb;
 }
+.grid-region > .depth-mode-controls button[aria-pressed="true"],
 .grid-controls > .depth-mode-controls button[aria-pressed="true"] {
   background: #315e72;
   color: white;

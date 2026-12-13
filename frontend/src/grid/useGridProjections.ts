@@ -9,6 +9,7 @@ export function useGridProjections(
   analysis: Analysis,
   tiles: Tile[],
   visibleStart: number,
+  useRoi: boolean,
 ) {
   const { id, revision, dataset, roi, fov_um, shape } = analysis;
   const selected = new Set(tiles.map((tile) => tile.signal_id));
@@ -16,7 +17,7 @@ export function useGridProjections(
     tiles,
     id,
     dataset.generation,
-    roi,
+    useRoi ? roi : null,
     fov_um,
     shape,
     analysis.signals
@@ -83,7 +84,11 @@ export function useGridProjections(
           {
             method: "POST",
             signal: controller.signal,
-            body: JSON.stringify({ revision, tiles: batch }),
+            body: JSON.stringify({
+              revision,
+              tiles: batch,
+              ...(useRoi ? {} : { use_roi: false }),
+            }),
           },
         );
         return result.tiles;
@@ -146,7 +151,7 @@ export function useGridProjections(
     }
     void load();
     return () => controller.abort();
-  }, [id, key, revision]);
+  }, [id, key, revision, useRoi]);
 
   return result.key === key
     ? result
