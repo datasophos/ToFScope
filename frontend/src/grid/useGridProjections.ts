@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError, request, type Analysis, type Panel } from "../api/client";
 import type { components } from "../api/generated";
+import { accumulateGridPixels } from "./gridModel";
 
 type Tile = components["schemas"]["GridTileInput"];
 
@@ -8,6 +9,7 @@ export function useGridProjections(
   analysis: Analysis,
   tiles: Tile[],
   visibleStart: number,
+  useRoi: boolean,
 ) {
   const { id, revision, dataset, roi, fov_um, shape } = analysis;
   const selected = new Set(tiles.map((tile) => tile.signal_id));
@@ -15,7 +17,7 @@ export function useGridProjections(
     tiles,
     id,
     dataset.generation,
-    roi,
+    useRoi ? roi : null,
     fov_um,
     shape,
     analysis.signals
@@ -32,12 +34,14 @@ export function useGridProjections(
     key: string;
     panels: (Panel | undefined)[];
     loaded: number;
+    pixels: number;
     maxima: ReadonlyMap<string, number>;
     error?: string;
   }>({
     key: "",
     panels: [],
     loaded: 0,
+    pixels: 0,
     maxima: new Map(),
   });
 
@@ -57,11 +61,13 @@ export function useGridProjections(
     if (!pending.size) return;
     const controller = new AbortController();
     let loaded = inputs.length - pending.size;
+    let pixels = previous.key === key ? previous.pixels : 0;
     function publish(error?: string) {
       const next = {
         key,
         panels: panels.slice(),
         loaded,
+        pixels,
         maxima: new Map(maxima),
         error,
       };
@@ -76,7 +82,11 @@ export function useGridProjections(
           {
             method: "POST",
             signal: controller.signal,
-            body: JSON.stringify({ revision, tiles: batch }),
+            body: JSON.stringify({
+              revision,
+              tiles: batch,
+              ...(useRoi ? {} : { use_roi: false }),
+            }),
           },
         );
         return result.tiles;
@@ -113,6 +123,7 @@ export function useGridProjections(
           }
           const batch = await fetchBatch(indices.map((index) => inputs[index]));
           if (controller.signal.aborted) return;
+          pixels = accumulateGridPixels(pixels, batch);
           for (const [offset, index] of indices.entries()) {
             const panel = batch[offset];
             panels[index] = panel;
@@ -132,9 +143,14 @@ export function useGridProjections(
     }
     void load();
     return () => controller.abort();
-  }, [id, key, revision]);
+  }, [id, key, revision, useRoi]);
 
   return result.key === key
     ? result
-    : { panels: [], loaded: 0, maxima: new Map<string, number>(), error: undefined };
+    : {
+        panels: [],
+        loaded: 0,
+        maxima: new Map<string, number>(),
+        error: undefined,
+      };
 }

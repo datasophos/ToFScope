@@ -50,15 +50,18 @@ function tickValues(axis: Panel["axes"][number], count: number) {
     : ticks;
 }
 
-export function intensityTicks(maximum: number) {
-  return scaleLinear().domain([0, maximum]).ticks(3).filter(Number.isInteger);
+export function intensityTicks(maximum: number, minimum = 0) {
+  return scaleLinear()
+    .domain([minimum, maximum])
+    .ticks(3)
+    .filter(Number.isInteger);
 }
 
 export function drawProjectionGuides(
   ctx: CanvasRenderingContext2D,
   box: ReturnType<typeof projectionBox>,
   axes: Panel["axes"],
-  maximum: number,
+  limits: [number, number],
   palette: Panel["palette"],
   features: PlotFeatures,
   reversed = false,
@@ -104,6 +107,8 @@ export function drawProjectionGuides(
     ctx.restore();
   }
   if (features.colorbar) {
+    const [minimum, maximum] = limits;
+    const span = maximum - minimum;
     const start = x + w + 9;
     const gradient = ctx.createLinearGradient(0, y + h, 0, y);
     const stops = vtkColorStops(
@@ -114,16 +119,17 @@ export function drawProjectionGuides(
       gradient.addColorStop(offset, `rgb(${r}, ${g}, ${b})`);
     }
     const [, r, g, b] = stops[0];
-    ctx.fillStyle = maximum > 0 ? gradient : `rgb(${r}, ${g}, ${b})`;
+    ctx.fillStyle = span > 0 ? gradient : `rgb(${r}, ${g}, ${b})`;
     ctx.fillRect(start, y, 8, h);
     ctx.strokeRect(start, y, 8, h);
     ctx.fillStyle = "#233845";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    for (const tick of intensityTicks(maximum)) {
-      const position = y + h * (1 - (maximum > 0 ? tick / maximum : 0));
+    const ticks = intensityTicks(maximum, minimum);
+    for (const tick of ticks.length > 1 ? ticks : [...new Set(limits)]) {
+      const position = y + h * (1 - (span > 0 ? (tick - minimum) / span : 0));
       line(start + 8, position, start + 11, position);
-      ctx.fillText(String(tick), start + 13, position, 30);
+      ctx.fillText(formatTick(tick), start + 13, position, 30);
     }
   }
   if (

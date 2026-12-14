@@ -1,8 +1,12 @@
 import type { Panel } from "../api/client";
 import { imageRaster } from "../plots/imageRaster";
 
-export function gridExceedsBudget(tileCount: number, tilePixels: number) {
-  return tileCount > 1_024 || tileCount * tilePixels > 16_000_000;
+export function gridExceedsBudget(
+  tileCount: number,
+  tilePixels: number,
+  tilesAtKnownSize = tileCount,
+) {
+  return tileCount > 1_024 || tilesAtKnownSize * tilePixels > 16_000_000;
 }
 
 export function partitionFrames(start: number, end: number, width: number) {
@@ -36,7 +40,7 @@ export function projectionAspect([x, y]: Panel["axes"]) {
 export function gridRaster(
   panel: Panel,
   palette: Panel["palette"],
-  max: number,
+  limits: [number, number],
   reversed = false,
 ) {
   return imageRaster({
@@ -46,7 +50,7 @@ export function gridRaster(
     values: panel.values,
     palette,
     paletteReversed: reversed,
-    range: [0, max],
+    range: limits,
     xRange: [0, 1],
     yRange: [0, 1],
 
@@ -58,5 +62,70 @@ export type GridCell = {
   signal: string;
   window?: string;
   panel: Panel;
-  maximum: number;
+  limits: [number, number];
 };
+
+export function gridPalette(
+  panel: Panel,
+  palette: Panel["palette"],
+  reversed: boolean,
+): { palette: Panel["palette"]; reversed: boolean } {
+  return panel.signal_id === "@se"
+    ? { palette: "gray", reversed: false }
+    : { palette, reversed };
+}
+
+function countGridPixels(panels: Panel[], initial = 0) {
+  return panels.reduce(
+    (total, panel) =>
+      total + panel.axes[0].values.length * panel.axes[1].values.length,
+    initial,
+  );
+}
+
+export function accumulateGridPixels(previous: number, panels: Panel[]) {
+  const total = countGridPixels(panels, previous);
+  if (gridExceedsBudget(1, total))
+    throw new Error(
+      "This grid exceeds 16 million pixels. Hide signals or use wider depth windows.",
+    );
+  return total;
+}
+
+export function sampleGridValues(panels: Panel[]) {
+  const limit = 32_768;
+  const values: number[] = [];
+  let seen = 0;
+  let seed = 1;
+  for (const panel of panels) {
+    for (const row of panel.values ?? []) {
+      for (const value of row) {
+        if (value == null || !Number.isFinite(value)) continue;
+        seen += 1;
+        if (values.length < limit) {
+          values.push(value);
+        } else {
+          // A fixed seed keeps the reservoir stable when the controls reopen.
+          seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+          const index = Math.floor((seed / 2 ** 32) * seen);
+          if (index < limit) values[index] = value;
+        }
+      }
+    }
+  }
+  return values;
+}
+
+export function autoContrastLimits(
+  values: (number | null)[],
+): [number, number] | undefined {
+  const sorted = values
+    .filter(
+      (value): value is number => value !== null && Number.isFinite(value),
+    )
+    .sort((a, b) => a - b);
+  const last = sorted.length - 1;
+  const low = sorted[Math.floor(last * 0.01)];
+  const high = sorted[last === 1 ? last : Math.floor(last * 0.997)];
+  return low < high ? [low, high] : undefined;
+}

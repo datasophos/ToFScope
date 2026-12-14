@@ -4,11 +4,22 @@ title: "Grid Viewer"
 
 You can use the **Grid Viewer** tab to compare spatial distributions
 across the signals in an analysis. All signals defined in the analysis appear
-by default. To hide or restore a signal, use the
-[**Signals**](#grid-image-signals) button and the checkboxes within.
+by default. You can choose which columns appear with the
+[**Signals**](#grid-image-signals) button. The count includes **SE image**
+when selected. For acquisitions with SE
+data, you can add that column in **Top** and **Depth** modes. Each SE tile
+averages available SE images over the same frame range as the ion maps in
+its row.
 
-The grid view uses the analysis's XY region of interest (ROI) as defined on
-the *Expore* tab. If you have not set an ROI, it uses the full XY field.
+![Depth mode showing SE, silicon, and aluminum maps from a synthetic device acquisition. Only the first frame window has SE data.](../assets/tofscope-grid-se.png)
+
+Ion maps and SE tiles use the XY region of interest (ROI) defined in the
+Explore view. Without an ROI, they show the full XY field. SE uses the same
+spatial mapping as the 3D view, so the crop covers the same area even when
+SE and SIMS images have different pixel counts. When an ROI is selected,
+the **ROI / Full field** toggle next to the projection buttons shows which
+area the grid displays. You can select **Full field** to see the whole area and select **ROI**
+to return to your crop. The frame range and window width apply in both cases.
 For instructions on defining signals and changing the ROI, see
 [Signals and views](10-signals-and-views.qmd).
 
@@ -36,7 +47,7 @@ Use the [projection buttons](#grid-image-modes) to switch between the different 
 | **Top (XY)** | A top-down XY map summed over the selected frames. |
 | **Side (XZ)** | An X-by-frame front projection summed along Y within the ROI. |
 | **Side (YZ)** | A Y-by-frame front projection summed along X within the ROI. |
-| **Depth** | A top-down XY map summed over one frame window. Each column is a signal and each row is a consecutive depth window. |
+| **Depth** | A top-down XY map summed over one frame window. Each row is a consecutive depth window. The optional SE column shows a mean for each window. |
 
 ## Set the frame range and window width
 
@@ -70,11 +81,10 @@ summed intensities with the shorter interval in mind.
 
 ## Adjust display and color scaling
 
-Use the [colormap picker](#grid-image-colormap) in the toolbar to
-choose a palette. The [**Display options**](#grid-image-display) button allows
-you to modify display settings for all tiles, including whether to
-reverse the colormap, select the individual tile sizes, or toggle visibility
-of *Axes and tick marks*, *Spatial scale bars*, and *Intensity colorbars*.
+The [**Display options**](#grid-image-display) button opens the colormap and
+intensity controls. You can choose or reverse the **SIMS colormap** for the
+ion maps. SE tiles use grayscale. The same menu sets tile sizes and shows or
+hides axes and ticks, spatial scale bars, and intensity colorbars.
 The spatial scale bar uses the horizontal axis calibration when spatial
 units are available.
 
@@ -83,6 +93,17 @@ scaled to each image individually. In the Depth mode, you can choose between two
 
 - **Fixed per signal** is the default. Each signal uses one scale across all its windows, so a given color represents the same intensity down that signal's column. Different signals can have different scales.
 - **Individual** scales each tile independently (like the top-down and side modes). This setting is useful to see spatial detail in areas with low overall intensity.
+
+You can expand **Intensity levels** in **Display options** and choose a
+signal to inspect its histogram. You can drag the handles or enter lower and
+upper limits. **Auto contrast** uses the 1st and 99.7th percentiles of the
+sampled pixels. It changes the colors without changing the intensity values.
+In **Depth** mode, manual limits and Auto contrast apply across all the
+selected signal's depth windows. **Reset** restores the default scale for that
+signal. Grid exports use the displayed limits. The adjustments reset when
+you leave the Grid Viewer.
+
+![Grid Viewer intensity histogram with lower and upper levels for the synthetic device's SE image.](../assets/tofscope-grid-levels.png)
 
 ## Export or save the grid
 
@@ -103,8 +124,8 @@ or slide. The footer records the ROI, color scaling, and any shorter final windo
 As with the other tools in ToFScope, using the **Save as…** button will store
 the grid viewer's state in a saved copy of the analysis. When you reopen the
 analysis, the saved copy restores the Grid Viewer settings,
-including projection mode, frame range, window width, visible signals, and
-display options. See [Saving and exports](14-saving-and-exports.qmd) for more detail.
+including projection mode, frame range, window width, visible SIMS signals, and
+display options. You can reselect **SE image** after reopening the analysis. See [Saving and exports](14-saving-and-exports.qmd) for more detail.
 
 ## Limitations
 

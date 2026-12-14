@@ -1,10 +1,12 @@
 import unittest
+from contextlib import contextmanager
 from dataclasses import replace
 from unittest.mock import patch
+from weakref import ref
 
 import numpy as np
 
-from tofscope.presentation.grid import project, spatial_axis
+from tofscope.presentation.grid import prepare_se_preview, project, spatial_axis
 
 
 class GridProjectionTests(unittest.TestCase):
@@ -139,3 +141,119 @@ class GridApiTests(unittest.TestCase):
                 ).status_code,
                 404,
             )
+
+    def test_se_tiles_average_only_the_requested_frames_and_valid_pixels(self):
+        from fastapi.testclient import TestClient
+        from service_fixture import setup_case
+
+        from tofscope.api.app import create_app
+
+        setup_case(
+            self,
+            mode="proxy",
+            trusted_proxies=("testclient",),
+            public_origin="http://testserver",
+        )
+        headers = {"x-tofscope-user": "grid", "Origin": "http://testserver"}
+        with TestClient(create_app(self.settings)) as client:
+            response = client.post(
+                "/api/v1/analyses", headers=headers, json={"relative_path": "a.h5"}
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            analysis = response.json()
+            endpoint = f"/api/v1/analyses/{analysis['id']}/grid/projections"
+            tile = {"signal_id": "@se", "orientation": "xy"}
+            repository = client.app.state.services.repository
+            metadata_refs = []
+            original_metadata = repository.metadata
+
+            @contextmanager
+            def remember_metadata(*args, **kwargs):
+                with original_metadata(*args, **kwargs) as metadata:
+                    metadata_refs.append(ref(metadata))
+                    yield metadata
+
+            def check_preview(*args, **kwargs):
+                self.assertEqual(len(metadata_refs), 1)
+                self.assertIsNone(metadata_refs[0]())
+                return prepare_se_preview(*args, **kwargs)
+
+            with (
+                patch.object(repository, "metadata", side_effect=remember_metadata) as metadata,
+                patch("tofscope.presentation.grid.prepare_se_preview", side_effect=check_preview),
+            ):
+                response = client.post(
+                    endpoint,
+                    headers=headers,
+                    json={
+                        "revision": analysis["revision"],
+                        "tiles": [
+                            {**tile, "start": 0, "end": 1},
+                            {**tile, "start": 1, "end": 1},
+                            {**tile, "start": 2, "end": 2},
+                        ],
+                    },
+                )
+            metadata.assert_called_once()
+            self.assertEqual(response.status_code, 200, response.text)
+            average, single, missing = response.json()["tiles"]
+            self.assertEqual(average["values"], [[4, 6], [7, 9]])
+            self.assertEqual(single["values"], [[6, 8]])
+            self.assertEqual(missing["coverage"], [[False]])
+            self.assertEqual(average["palette"], "gray")
+            self.assertEqual(
+                [t["frame_range"] for t in (average, single, missing)],
+                [[0, 1], [1, 1], [2, 2]],
+            )
+            response = client.post(
+                endpoint,
+                headers=headers,
+                json={
+                    "revision": analysis["revision"],
+                    "tiles": [{**tile, "orientation": "xz", "start": 0, "end": 1}],
+                },
+            )
+            self.assertEqual(response.status_code, 422, response.text)
+
+            command = client.post(
+                f"/api/v1/analyses/{analysis['id']}/commands",
+                headers=headers,
+                json={
+                    "request_id": "grid-se-roi",
+                    "expected_revision": analysis["revision"],
+                    "dataset_generation": analysis["dataset"]["generation"],
+                    "command": {"type": "set_roi", "roi": [1, 1, 0, 0]},
+                },
+            )
+            self.assertEqual(command.status_code, 200, command.text)
+            cropped = client.post(
+                endpoint,
+                headers=headers,
+                json={
+                    "revision": command.json()["revision"],
+                    "tiles": [{**tile, "start": 0, "end": 1}],
+                },
+            )
+            self.assertEqual(cropped.status_code, 200, cropped.text)
+            panel = cropped.json()["tiles"][0]
+            self.assertEqual(panel["values"], [[6], [9]])
+            self.assertEqual(panel["axes"][0]["boundaries"], [10, 20])
+            self.assertEqual(panel["axes"][0]["unit"], "µm")
+
+            tiles = [
+                {**tile, "start": 1, "end": 1},
+                {**tile, "signal_id": analysis["signals"][0]["id"], "start": 1, "end": 1},
+            ]
+            payload = {"revision": command.json()["revision"], "tiles": tiles}
+            full = client.post(endpoint, headers=headers, json={**payload, "use_roi": False})
+            self.assertEqual(full.status_code, 200, full.text)
+            se, sims = full.json()["tiles"]
+            self.assertEqual(se["values"], [[6, 8]])
+            self.assertEqual(sims["values"], [[12, 13]])
+            self.assertEqual(se["axes"][0]["boundaries"], [0, 10, 20])
+            self.assertEqual(sims["axes"][0]["boundaries"], [0, 10, 20])
+            self.assertEqual(se["frame_range"], [1, 1])
+            self.assertEqual(sims["frame_range"], [1, 1])
+            stored = client.get(f"/api/v1/analyses/{analysis['id']}", headers=headers)
+            self.assertEqual(stored.json()["roi"], [1, 1, 0, 0])
+            self.assertEqual(stored.json()["revision"], command.json()["revision"])

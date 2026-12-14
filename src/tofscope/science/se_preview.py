@@ -32,20 +32,42 @@ class _PipeWriter(RawIOBase):
 def reduce_se_frame(image, x_edges, y_edges, sims_shape):
     """Area-weight native SE pixels into SIMS-coordinate preview bins."""
 
-    def overlaps(edges, native_size, sims_size):
-        pixels = np.arange(native_size, dtype=np.float64)
-        lo = edges[:-1, None] * native_size / sims_size
-        hi = edges[1:, None] * native_size / sims_size
-        return (
-            np.maximum(0.0, np.minimum(hi, pixels + 1) - np.maximum(lo, pixels))
-            * sims_size
-            / native_size
-        )
+    def reduce_axis(values, edges, sims_size):
+        native_size = values.shape[0]
+        boundaries = np.asarray(edges) * native_size / sims_size
+        # Scaling from SIMS coordinates can put exact pixel edges a few
+        # floating-point steps off an integer and spuriously span a third pixel.
+        nearest = np.rint(boundaries)
+        roundoff = 4 * np.abs(np.spacing(boundaries))
+        boundaries = np.where(np.abs(boundaries - nearest) <= roundoff, nearest, boundaries)
+        lo, hi = boundaries[:-1], boundaries[1:]
+        first = np.floor(lo).astype(int)
+        last = np.ceil(hi).astype(int) - 1
+        if np.all(last - first <= 1):
+            # Near-native bins touch at most two source pixels. Avoid a dense
+            # overlap matrix when drawing high-resolution crops.
+            split = np.minimum(hi, first + 1)
+            broadcast = (slice(None),) + (None,) * (values.ndim - 1)
+            reduced = (
+                values[first] * (split - lo)[broadcast]
+                + values[last] * (hi - split)[broadcast]
+            )
+        else:
+            pixels = np.arange(native_size, dtype=np.float64)
+            overlap = np.maximum(
+                0.0,
+                np.minimum(hi[:, None], pixels + 1) - np.maximum(lo[:, None], pixels),
+            )
+            reduced = overlap @ values
+        return reduced * (sims_size / native_size)
 
-    y = overlaps(np.asarray(y_edges), image.shape[0], sims_shape[0])
-    x = overlaps(np.asarray(x_edges), image.shape[1], sims_shape[1])
     valid = np.isfinite(image)
-    return y @ np.where(valid, image, 0.0) @ x.T, y @ valid.astype(float) @ x.T
+    sums = reduce_axis(np.where(valid, image, 0.0), y_edges, sims_shape[0])
+    weights = reduce_axis(valid.astype(float), y_edges, sims_shape[0])
+    return (
+        reduce_axis(sums.T, x_edges, sims_shape[1]).T,
+        reduce_axis(weights.T, x_edges, sims_shape[1]).T,
+    )
 
 
 def _serial(path, names, edges, sims_shape):

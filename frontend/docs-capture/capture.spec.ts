@@ -342,3 +342,56 @@ test("capture documentation views using the synthetic demo", async ({
   await expect(raw).toBeVisible({ timeout: 30_000 });
   await captureDialog(raw, "tofscope-raw-preparation.png");
 });
+
+test("capture Grid Viewer SE and intensity levels using the synthetic demo", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({ "x-tofscope-user": "grid-documentation" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open TOFexplorer/ }).first().click();
+  await page.getByRole("button", { name: "◫ mosfet-demo.h5", exact: true }).dblclick();
+  await page.getByRole("button", { name: "Add signal", exact: true }).click();
+  await page
+    .getByRole("listbox", { name: "Stored signals" })
+    .getByRole("option", { name: /^Al ·/ })
+    .click();
+  await page.getByRole("tab", { name: "Grid Viewer", exact: true }).click();
+  const grid = page.getByRole("tabpanel", { name: "Grid Viewer" });
+  const exportAction = grid.getByRole("button", { name: "Export…", exact: true });
+
+  await grid.getByRole("button", { name: /^Signals \(/ }).click();
+  await page
+    .getByRole("dialog", { name: "Signals to show in grid" })
+    .getByRole("checkbox", { name: "SE image", exact: true })
+    .check();
+  await page.keyboard.press("Escape");
+  await grid.getByRole("button", { name: "Depth", exact: true }).click();
+  await expect(exportAction).toBeEnabled();
+  await expect(grid.locator(".grid-projection-raster").first()).toBeVisible();
+  await expect(grid.getByText("No SE data").first()).toBeVisible();
+  await grid.screenshot({
+    path: join(output!, "tofscope-grid-se.png"),
+    animations: "disabled",
+  });
+
+  await grid.getByRole("button", { name: "Top (XY)", exact: true }).click();
+  await expect(exportAction).toBeEnabled();
+  await grid.getByRole("button", { name: "Display options", exact: true }).click();
+  const display = page.getByRole("dialog", { name: "Grid display" });
+  await display.getByRole("button", { name: /^Intensity levels/ }).click();
+  await display
+    .getByRole("combobox", { name: "Signal" })
+    .selectOption({ label: "SE image" });
+  await expect(display.getByLabel("Preview intensity histogram")).toBeVisible();
+  await expect(display.getByRole("button", { name: "Auto contrast" })).toBeEnabled();
+  const gridBox = (await grid.boundingBox())!;
+  const displayBox = (await display.boundingBox())!;
+  await page.screenshot({
+    path: join(output!, "tofscope-grid-levels.png"),
+    animations: "disabled",
+    clip: {
+      ...gridBox,
+      height: Math.max(gridBox.height, displayBox.y + displayBox.height - gridBox.y + 8),
+    },
+  });
+});

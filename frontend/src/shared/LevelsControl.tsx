@@ -4,15 +4,17 @@ import { histogram, layerRange, moveWindow } from "./levels";
 export function LevelsControl({
   values,
   levels,
+  domain: suppliedDomain,
   onChange,
   onReset,
 }: {
   values: (number | null)[];
   levels: [number, number];
+  domain?: [number, number];
   onChange: (levels: [number, number]) => void;
   onReset: () => void;
 }) {
-  const range = layerRange(values);
+  const range = suppliedDomain ?? layerRange(values);
   const min = Math.min(range[0], levels[0]),
     max = Math.max(range[1], levels[1]);
   const width = max - min || 1;

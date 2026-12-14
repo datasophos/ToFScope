@@ -1,11 +1,13 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from "react";
 import type { Analysis, Command, Panel } from "../api/client";
+import { HelpButton } from "../components/HelpButton";
 import { PreciseNumberInput } from "../components/PreciseNumberInput";
 import { FrameRangeSlider } from "../shared/FrameRangeSlider";
 import { ToolPopover } from "../explore/ToolPopover";
@@ -15,6 +17,7 @@ import { ColormapPicker } from "../shared/ColormapPicker";
 import {
   gridExceedsBudget,
   gridRaster,
+  gridPalette,
   partitionFrames,
   type GridCell,
 } from "./gridModel";
@@ -24,6 +27,7 @@ import {
   projectionBox,
   type PlotFeatures,
 } from "./projectionPlot";
+import { GridIntensityLevels } from "./GridIntensityLevels";
 import { useGridProjections } from "./useGridProjections";
 
 const exportIcons = { png: "save", pdf: "document", pptx: "slides" } as const;
@@ -35,13 +39,13 @@ type GridView = NonNullable<Analysis["spatial"]["grid"]>;
 
 function GridTile({
   panel,
-  maximum,
+  limits: [minimum, maximum],
   palette,
   reversed,
   features,
 }: {
   panel: Panel;
-  maximum: number;
+  limits: [number, number];
   palette: Panel["palette"];
   reversed: boolean;
   features: PlotFeatures;
@@ -73,7 +77,7 @@ function GridTile({
         context,
         box,
         panel.axes,
-        maximum,
+        [minimum, maximum],
         palette,
         features,
         reversed,
@@ -83,7 +87,7 @@ function GridTile({
     const observer = new IntersectionObserver(
       ([item]) => {
         if (item.isIntersecting) {
-          raster = gridRaster(panel, palette, maximum, reversed);
+          raster = gridRaster(panel, palette, [minimum, maximum], reversed);
           raster.className = "grid-projection-raster";
           node.replaceChildren(raster, guides);
           draw();
@@ -101,7 +105,7 @@ function GridTile({
       resize.disconnect();
       node.replaceChildren();
     };
-  }, [panel, palette, maximum, features, reversed]);
+  }, [panel, palette, minimum, maximum, features, reversed]);
   if (!panel.coverage?.some((row) => row.some(Boolean)))
     return <div className="grid-tile-image">No signal data</div>;
   return (
@@ -126,6 +130,8 @@ export function GridScreen({
   const [scrollTop, setScrollTop] = useState(0);
   const [gridWidth, setGridWidth] = useState(0);
   const host = useRef<HTMLElement>(null);
+  const [showSe, setShowSe] = useState(false);
+  const [useRoi, setUseRoi] = useState(true);
   useEffect(() => {
     const node = host.current;
     if (!node) return;
@@ -137,7 +143,13 @@ export function GridScreen({
   }, []);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [signalsOpen, setSignalsOpen] = useState(false);
+  const [levelsOpen, setLevelsOpen] = useState(false);
+  const levelsId = useId();
+  const [levelSignal, setLevelSignal] = useState("");
+  const [customLevels, setCustomLevels] = useState<
+    Partial<Record<string, [number, number]>>
+  >({});
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const [firstDraft, setFirstDraft] = useState<string>();
   const [lastDraft, setLastDraft] = useState<string>();
   const [widthDraft, setWidthDraft] = useState<string>();
@@ -209,8 +221,15 @@ export function GridScreen({
   const frameCount = end - start + 1;
   const width = grid?.window_width ?? Math.max(1, Math.ceil(frameCount / 5));
   const readySignals = analysis.signals.filter((signal) => signal.recipe);
-  const signals = readySignals.filter((signal) => !hidden.has(signal.id));
-  const [x0, x1, y0, y1] = analysis.roi;
+  const supportsSe = analysis.has_se && (mode === "xy" || depth);
+  const signals = [
+    ...(supportsSe && showSe ? [{ id: "@se", name: "SE image" }] : []),
+    ...readySignals.filter((signal) => !hidden.has(signal.id)),
+  ];
+  const fullField = [0, analysis.shape[2] - 1, 0, analysis.shape[1] - 1];
+  const hasRoi = analysis.roi.some((edge, index) => edge !== fullField[index]);
+  const showFullField = hasRoi && !useRoi;
+  const [x0, x1, y0, y1] = showFullField ? fullField : analysis.roi;
   const roiWidth = x1 - x0 + 1;
   const roiHeight = y1 - y0 + 1;
   const tilePixels =
@@ -220,7 +239,12 @@ export function GridScreen({
   // Keep decoded values and coverage within a predictable browser memory budget.
   const windowWidth = depth ? width : frameCount;
   const windowCount = Math.ceil(frameCount / windowWidth);
-  const tooLarge = gridExceedsBudget(windowCount * signals.length, tilePixels);
+  const simsCount = signals.length - Number(supportsSe && showSe);
+  const tooLarge = gridExceedsBudget(
+    windowCount * signals.length,
+    tilePixels,
+    windowCount * simsCount,
+  );
   const windows =
     tooLarge || !signals.length ? [] : partitionFrames(start, end, windowWidth);
   const inputs = windows.flatMap(({ start, end }) =>
@@ -265,12 +289,23 @@ export function GridScreen({
     analysis,
     inputs,
     visibleRow * signals.length,
+    !showFullField,
   );
   const ready = inputs.length > 0 && loaded === inputs.length;
-  const maximum = (panel: Panel) =>
-    depth && fixed && ready
-      ? (maxima.get(panel.signal_id ?? "") ?? 0)
-      : panel.intensity_range[1];
+  const levelKey = (id: string) => JSON.stringify([mode, id]);
+  const selectedLevelSignal =
+    signals.find(({ id }) => id === levelSignal)?.id ?? signals[0]?.id;
+  const selectedLevelMaximum = maxima.get(selectedLevelSignal ?? "");
+  const ranges = (panel: Panel, signalId: string): [number, number] => {
+    const sharedMaximum =
+      depth && fixed && ready ? maxima.get(signalId) : undefined;
+    return (
+      customLevels[levelKey(signalId)] ?? [
+        0,
+        sharedMaximum ?? panel.intensity_range[1],
+      ]
+    );
+  };
   const windowLabel = ({ start, end }: (typeof windows)[number]) =>
     `${start}–${end}`;
 
@@ -281,16 +316,16 @@ export function GridScreen({
       const cells: GridCell[] = panels.map((panel, index) => {
         if (!panel)
           throw new Error("Wait for all projections before exporting.");
+        const signal = signals[index % signals.length];
         return {
           panel,
-          maximum: maximum(panel),
-          signal: signals[index % signals.length].name,
+          limits: ranges(panel, signal.id),
+          signal: signal.name,
           window: depth
             ? windowLabel(windows[Math.floor(index / signals.length)])
             : undefined,
         };
       });
-      const [x0, x1, y0, y1] = analysis.roi;
       const firstWindow = windows[0];
       const lastWindow = windows.at(-1);
       const windowNote =
@@ -314,10 +349,12 @@ export function GridScreen({
         reversed,
         [
           depth ? "" : `Frames ${start}–${end}`,
-          `ROI (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
-          depth && fixed
-            ? "Images of the same signal share a color scale."
-            : "Each image has its own color scale.",
+          `${showFullField ? "Full field" : "ROI"} (pixels)  X ${x0}–${x1}, Y ${y0}–${y1}`,
+          signals.some(({ id }) => customLevels[levelKey(id)])
+            ? "Selected intensity levels apply to all tiles of each adjusted signal."
+            : depth && fixed
+              ? "Images of the same signal share a color scale."
+              : "Each image has its own color scale.",
           depth ? windowNote : "",
         ].filter(Boolean),
       );
@@ -356,6 +393,22 @@ export function GridScreen({
             </button>
           ))}
         </div>
+        {hasRoi && (
+          <div className="grid-region" role="group" aria-label="XY region">
+            <div className="depth-mode-controls">
+              <button aria-pressed={useRoi} onClick={() => setUseRoi(true)}>
+                ROI
+              </button>
+              <button aria-pressed={!useRoi} onClick={() => setUseRoi(false)}>
+                Full field
+              </button>
+            </div>
+            <HelpButton
+              label="XY region"
+              content="To change the active ROI, use the controls in the Explore view"
+            />
+          </div>
+        )}
         <div
           className="grid-frame-controls"
           role="group"
@@ -429,182 +482,255 @@ export function GridScreen({
             </label>
           )}
         </div>
-        <ColormapPicker
-          label="Grid colormap"
-          value={palette}
-          options={simsColormapOptions}
-          reversed={reversed}
-          onChange={(value) =>
-            updateGrid({ colormap: value as GridView["colormap"] })
-          }
-        />
-        <button
-          aria-expanded={displayOpen}
-          aria-haspopup="dialog"
-          onClick={() => setDisplayOpen(!displayOpen)}
+        <div
+          className="grid-toolbar-actions"
+          role="group"
+          aria-label="Grid actions"
         >
-          Display options
-        </button>
-        {active && displayOpen && (
-          <ToolPopover
-            title="Grid display"
-            className="grid-signal-popover"
-            width={230}
-            onClose={() => setDisplayOpen(false)}
+          <button
+            aria-expanded={displayOpen}
+            aria-haspopup="dialog"
+            onClick={() => setDisplayOpen(!displayOpen)}
           >
-            <div
-              className="grid-display-choice"
-              role="group"
-              aria-label="Tile size"
+            Display options
+          </button>
+          {active && displayOpen && (
+            <ToolPopover
+              title="Grid display"
+              className="grid-signal-popover grid-display-popover"
+              width={300}
+              onClose={() => setDisplayOpen(false)}
             >
-              <strong>Tile size</strong>
-              <div className="depth-mode-controls">
-                {(["fit", "small", "medium", "large"] as const).map((size) => (
-                  <button
-                    key={size}
-                    aria-pressed={tileSize === size}
-                    onClick={() => updateGrid({ tile_size: size })}
-                  >
-                    {size.charAt(0).toUpperCase() + size.slice(1)}
-                  </button>
-                ))}
+              <div className="image-display-colormap">
+                <span>SIMS colormap</span>
+                <ColormapPicker
+                  label="SIMS colormap"
+                  value={palette}
+                  options={simsColormapOptions}
+                  reversed={reversed}
+                  onChange={(value) =>
+                    updateGrid({ colormap: value as GridView["colormap"] })
+                  }
+                />
               </div>
-            </div>
-            {depth && (
-              <div
-                className="grid-display-choice"
-                role="group"
-                aria-label="Colorbar scale"
-              >
-                <strong>Colorbar scale</strong>
-                <div className="depth-mode-controls">
-                  <button
-                    aria-pressed={!fixed}
-                    onClick={() => updateGrid({ fixed_scale: false })}
-                  >
-                    Individual
-                  </button>
-                  <button
-                    aria-pressed={fixed}
-                    onClick={() => updateGrid({ fixed_scale: true })}
-                    title="Use one scale per signal across all depth windows"
-                  >
-                    Fixed per signal
-                  </button>
-                </div>
-              </div>
-            )}
-            {(
-              [
-                ["colormap_reversed", "Reverse colormap", reversed],
-                ["show_axes", "Axes and ticks", showAxes],
-                ["show_scale_bar", "Spatial scale bar", showScaleBar],
-                ["show_colorbar", "Intensity colorbar", showColorbar],
-              ] as const
-            ).map(([key, label, checked]) => (
-              <label className="popover-check-row" key={key}>
+              <label className="popover-check-row">
                 <span className="signal-choice">
                   <input
                     type="checkbox"
-                    checked={checked}
+                    checked={reversed}
                     onChange={(event) =>
-                      updateGrid({ [key]: event.target.checked })
+                      updateGrid({ colormap_reversed: event.target.checked })
                     }
                   />
                 </span>
-                <span>{label}</span>
+                Reverse colormap
               </label>
-            ))}
-          </ToolPopover>
-        )}
-        <button
-          aria-expanded={signalsOpen}
-          aria-haspopup="dialog"
-          onClick={() => setSignalsOpen(!signalsOpen)}
-        >
-          Signals ({signals.length})
-        </button>
-        {active && signalsOpen && (
-          <ToolPopover
-            title="Signals to show in grid"
-            className="grid-signal-popover"
-            width={230}
-            onClose={() => setSignalsOpen(false)}
-          >
-            <div className="signal-rows grid-signal-rows">
-              {readySignals.map(({ id, name }) => (
-                <label key={id} className="popover-check-row">
+              <div className="grid-levels-section">
+                <button
+                  type="button"
+                  className="grid-levels-toggle"
+                  aria-expanded={levelsOpen}
+                  aria-controls={levelsId}
+                  disabled={!ready}
+                  onClick={() => setLevelsOpen(!levelsOpen)}
+                >
+                  Intensity levels
+                  <span aria-hidden="true">{levelsOpen ? "▾" : "▸"}</span>
+                </button>
+                <div id={levelsId} hidden={!levelsOpen}>
+                  {levelsOpen &&
+                    ready &&
+                    selectedLevelSignal &&
+                    selectedLevelMaximum !== undefined && (
+                      <GridIntensityLevels
+                        signals={signals}
+                        signalId={selectedLevelSignal}
+                        onSelect={setLevelSignal}
+                        panels={panels}
+                        maximum={selectedLevelMaximum}
+                        levels={customLevels[levelKey(selectedLevelSignal)]}
+                        onChange={(limits) =>
+                          setCustomLevels((current) => ({
+                            ...current,
+                            [levelKey(selectedLevelSignal)]: limits,
+                          }))
+                        }
+                      />
+                    )}
+                </div>
+              </div>
+              <div
+                className="grid-display-choice"
+                role="group"
+                aria-label="Tile size"
+              >
+                <strong>Tile size</strong>
+                <div className="depth-mode-controls">
+                  {(["fit", "small", "medium", "large"] as const).map(
+                    (size) => (
+                      <button
+                        key={size}
+                        aria-pressed={tileSize === size}
+                        onClick={() => updateGrid({ tile_size: size })}
+                      >
+                        {size.charAt(0).toUpperCase() + size.slice(1)}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+              {depth && (
+                <div
+                  className="grid-display-choice"
+                  role="group"
+                  aria-label="Colorbar scale"
+                >
+                  <strong>Colorbar scale</strong>
+                  <div className="depth-mode-controls">
+                    <button
+                      aria-pressed={!fixed}
+                      onClick={() => updateGrid({ fixed_scale: false })}
+                    >
+                      Individual
+                    </button>
+                    <button
+                      aria-pressed={fixed}
+                      onClick={() => updateGrid({ fixed_scale: true })}
+                      title="Use one scale per signal across all depth windows"
+                    >
+                      Fixed per signal
+                    </button>
+                  </div>
+                </div>
+              )}
+              {(
+                [
+                  ["show_axes", "Axes and ticks", showAxes],
+                  ["show_scale_bar", "Spatial scale bar", showScaleBar],
+                  ["show_colorbar", "Intensity colorbar", showColorbar],
+                ] as const
+              ).map(([key, label, checked]) => (
+                <label className="popover-check-row" key={key}>
                   <span className="signal-choice">
                     <input
                       type="checkbox"
-                      checked={!hidden.has(id)}
-                      onChange={(event) => {
-                        const visible = event.target.checked;
-                        updateGrid((current) => {
-                          const next = new Set(current.hidden_signal_ids);
-                          if (visible) next.delete(id);
-                          else next.add(id);
-                          return { hidden_signal_ids: [...next] };
-                        });
-                      }}
+                      checked={checked}
+                      onChange={(event) =>
+                        updateGrid({ [key]: event.target.checked })
+                      }
                     />
                   </span>
-                  <span>{name}</span>
+                  <span>{label}</span>
                 </label>
               ))}
-            </div>
-          </ToolPopover>
-        )}
-        {!!inputs.length && !ready && !error && (
-          <div className="grid-loading" role="status">
-            <progress
-              id="grid-loading-progress"
-              aria-label="Loading projections"
-              value={loaded}
-              max={inputs.length}
-            />
-            <label
-              htmlFor="grid-loading-progress"
-              style={{ minWidth: `${Math.max(2, String(inputs.length).length) * 2 + 3}ch` }}
-            >
-              {loaded} / {inputs.length}
-            </label>
-          </div>
-        )}
-        <button
-          className="grid-export-trigger"
-          aria-expanded={exportOpen}
-          aria-haspopup="dialog"
-          disabled={!ready || !!exporting}
-          onClick={() => setExportOpen(!exportOpen)}
-        >
-          <PlotToolbarIcon action="download" />
-          Export…
-        </button>
-        {active && exportOpen && (
-          <ToolPopover
-            title="Export grid"
-            className="grid-signal-popover"
-            width={190}
-            onClose={() => setExportOpen(false)}
+            </ToolPopover>
+          )}
+          <button
+            aria-expanded={columnsOpen}
+            aria-haspopup="dialog"
+            onClick={() => setColumnsOpen(!columnsOpen)}
           >
-            <div className="grid-export-actions">
-              {(["png", "pdf", "pptx"] as const).map((format) => (
-                <button
-                  key={format}
-                  disabled={!ready || !!exporting}
-                  onClick={() => {
-                    setExportOpen(false);
-                    void exportFile(format);
+            Signals ({signals.length})
+          </button>
+          {active && columnsOpen && (
+            <ToolPopover
+              title="Signals to show in grid"
+              className="grid-signal-popover"
+              width={230}
+              onClose={() => setColumnsOpen(false)}
+            >
+              <div className="signal-rows grid-signal-rows">
+                {supportsSe && (
+                  <label className="popover-check-row">
+                    <span className="signal-choice">
+                      <input
+                        type="checkbox"
+                        checked={showSe}
+                        onChange={(event) => setShowSe(event.target.checked)}
+                      />
+                    </span>
+                    <span>SE image</span>
+                  </label>
+                )}
+                {readySignals.map(({ id, name }) => (
+                  <label key={id} className="popover-check-row">
+                    <span className="signal-choice">
+                      <input
+                        type="checkbox"
+                        checked={!hidden.has(id)}
+                        onChange={(event) => {
+                          const visible = event.target.checked;
+                          updateGrid((current) => {
+                            const next = new Set(current.hidden_signal_ids);
+                            if (visible) next.delete(id);
+                            else next.add(id);
+                            return { hidden_signal_ids: [...next] };
+                          });
+                        }}
+                      />
+                    </span>
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
+            </ToolPopover>
+          )}
+          <div className="grid-export-slot">
+            <button
+              className="grid-export-trigger"
+              aria-label="Export…"
+              aria-expanded={exportOpen}
+              aria-haspopup="dialog"
+              disabled={!ready || !!exporting}
+              onClick={() => setExportOpen(!exportOpen)}
+            >
+              <span className="grid-export-label">
+                <PlotToolbarIcon action="download" />
+                Export…
+              </span>
+            </button>
+            {!!inputs.length && !ready && !error && (
+              <div className="grid-loading" role="status">
+                <progress
+                  aria-label="Loading projections"
+                  value={loaded}
+                  max={inputs.length}
+                />
+                <span
+                  style={{
+                    minInlineSize: `${2 * String(inputs.length).length + 1}ch`,
                   }}
                 >
-                  <PlotToolbarIcon action={exportIcons[format]} />
-                  {format.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </ToolPopover>
-        )}
+                  {loaded}/{inputs.length}
+                </span>
+              </div>
+            )}
+          </div>
+          {active && exportOpen && (
+            <ToolPopover
+              title="Export grid"
+              className="grid-signal-popover"
+              width={190}
+              onClose={() => setExportOpen(false)}
+            >
+              <div className="grid-export-actions">
+                {(["png", "pdf", "pptx"] as const).map((format) => (
+                  <button
+                    key={format}
+                    disabled={!ready || !!exporting}
+                    onClick={() => {
+                      setExportOpen(false);
+                      void exportFile(format);
+                    }}
+                  >
+                    <PlotToolbarIcon action={exportIcons[format]} />
+                    {format.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </ToolPopover>
+          )}
+        </div>
       </div>
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {exporting && <p role="status">{exporting}</p>}
@@ -614,8 +740,8 @@ export function GridScreen({
       {tooLarge && (
         <p role="alert">
           This grid exceeds the browser limit of 1,024 projections or 16 million
-          pixels. Narrow the ROI or frame range, hide signals, or use wider depth
-          windows.
+          pixels. Narrow the ROI or frame range, hide signals, or use wider
+          depth windows.
         </p>
       )}
       {!signals.length && <p>Select at least one signal.</p>}
@@ -657,19 +783,35 @@ export function GridScreen({
                 const panel =
                   panels[(row + firstRow) * signals.length + column];
                 return (
-                  <div className="grid-tile" key={id}>
+                  <div
+                    className="grid-tile"
+                    key={id}
+                    aria-label={
+                      id === "@se"
+                        ? `SE image, frames ${windowLabel(window)}`
+                        : undefined
+                    }
+                    role={id === "@se" ? "group" : undefined}
+                  >
                     {!depth && <strong>{name}</strong>}
-                    {panel ? (
+                    {panel &&
+                    (id !== "@se" ||
+                      panel.coverage?.some((values) =>
+                        values.some(Boolean),
+                      )) ? (
                       <GridTile
                         panel={panel}
-                        palette={palette}
-                        reversed={reversed}
+                        {...gridPalette(panel, palette, reversed)}
                         features={features}
-                        maximum={maximum(panel)}
+                        limits={ranges(panel, id)}
                       />
                     ) : (
                       <div className="grid-tile-image">
-                        {error ? "Unavailable" : "Loading…"}
+                        {panel
+                          ? "No SE data"
+                          : error
+                            ? "Unavailable"
+                            : "Loading…"}
                       </div>
                     )}
                   </div>
@@ -681,7 +823,9 @@ export function GridScreen({
             <div
               aria-hidden="true"
               className="grid-spacer"
-              style={{ height: (windows.length - lastRow) * depthRowHeight }}
+              style={{
+                height: (windows.length - lastRow) * depthRowHeight,
+              }}
             />
           )}
         </div>
