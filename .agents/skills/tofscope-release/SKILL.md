@@ -30,7 +30,7 @@ Present the proposed version and a concise rationale to the user and ask for con
 
 Write GitHub-flavored Markdown with a welcome heading naming the version and a short highlights paragraph. Follow with a call to action inviting readers to [contact Datasophos](https://datasophos.co/#contact) for custom development, configuration, or deployment assistance.
 
-Use the editor-reviewed [0.7.0 release notes](../../../docs/release-notes/0.7.0.md) as a voice reference. Open with a plain overview of the main areas of change, in the order that matters to readers. Keep individual controls, hardware models, and implementation details for the bullets. For example, the 0.7.0 introduction leads with Grid Viewer improvements and broader hardware compatibility for raw files without pre-defined signals.
+Open with one or two plain sentences naming the main areas of change. Lead with the improvements most readers will notice. Use the bullets for specific controls, tested hardware, and implementation details.
 
 Organize the changes under descriptive headings such as **New Features and Improvements**, **Bug Fixes**, **Documentation**, and **Internal Changes**. Use concise bullets or feature subsections for substantial changes, explaining what changed and why it matters. Include the verified issue or pull request links found during preparation. Omit empty categories and avoid inventing changes.
 
