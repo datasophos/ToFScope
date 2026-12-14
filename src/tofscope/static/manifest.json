@@ -17,6 +17,6 @@
     "licenses/matplotlib.txt": "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc",
     "licenses/scientific-colour-maps.txt": "f8ccecbeb9687f6b09a2cb13f12521c067ccb111280d1ea632c9500131b83e3b"
   },
-  "source_sha256": "5a9274b0242766289a9084b72a1963eb782e91f37b24f18b14c8c6dbb10658ce",
-  "version": "0.6.1"
+  "source_sha256": "63c2c76553a1a8ba2d50a753a393648c56c3e98cbb0b67bda61080f2e792b8b2",
+  "version": "0.7.0"
 }

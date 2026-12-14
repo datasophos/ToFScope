@@ -32,10 +32,9 @@ Use the [projection buttons](#grid-image-modes) to switch between the different 
   <div class="explore-overview">
     <img src="../assets/tofscope-grid-top.png" alt="Grid Viewer in Top mode, with the projection toolbar and side-by-side silicon, aluminum, titanium, and phosphorus maps of the demo acquisition.">
     <span id="grid-image-modes" class="explore-highlight" style="left:1.5%;top:4.63%;width:15.7%;height:7.32%" aria-hidden="true"></span>
-    <span id="grid-image-range" class="explore-highlight" style="left:17.9%;top:4.63%;width:19.1%;height:7.32%" aria-hidden="true"></span>
-    <span id="grid-image-colormap" class="explore-highlight" style="left:37.7%;top:4.63%;width:8%;height:7.32%" aria-hidden="true"></span>
-    <span id="grid-image-display" class="explore-highlight" style="left:46.4%;top:4.63%;width:6.55%;height:7.32%" aria-hidden="true"></span>
-    <span id="grid-image-signals" class="explore-highlight" style="left:53.7%;top:4.63%;width:5%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-range" class="explore-highlight" style="left:18.49%;top:4.63%;width:17.83%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-display" class="explore-highlight" style="left:80.06%;top:4.63%;width:6.51%;height:7.32%" aria-hidden="true"></span>
+    <span id="grid-image-signals" class="explore-highlight" style="left:87.29%;top:4.63%;width:5%;height:7.32%" aria-hidden="true"></span>
     <span id="grid-image-export" class="explore-highlight" style="left:93%;top:4.63%;width:5.45%;height:7.32%" aria-hidden="true"></span>
   </div>
   <figcaption class="figure-caption">Top projections of silicon, aluminum, titanium, and phosphorus across all 128 frames of the synthetic demo acquisition.</figcaption>

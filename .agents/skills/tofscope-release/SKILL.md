@@ -30,7 +30,11 @@ Present the proposed version and a concise rationale to the user and ask for con
 
 Write GitHub-flavored Markdown with a welcome heading naming the version and a short highlights paragraph. Follow with a call to action inviting readers to [contact Datasophos](https://datasophos.co/#contact) for custom development, configuration, or deployment assistance.
 
+Open with one or two plain sentences naming the main areas of change. Lead with the improvements most readers will notice. Use the bullets for specific controls, tested hardware, and implementation details.
+
 Organize the changes under descriptive headings such as **New Features and Improvements**, **Bug Fixes**, **Documentation**, and **Internal Changes**. Use concise bullets or feature subsections for substantial changes, explaining what changed and why it matters. Include the verified issue or pull request links found during preparation. Omit empty categories and avoid inventing changes.
+
+Keep related features together in the body. Put standalone options such as a new CLI flag after the main feature groups when they are secondary to the release. Lead performance bullets with the concrete improvement and its approximate size, then briefly explain how it was achieved. Include the measurement context when it materially affects how broadly the result applies.
 
 When a release requires migration or other action, add an **Upgrade Instructions** section with concrete steps. Include an **Installation and Upgrade** section linking to the ToFScope installation documentation, and a **Full Changelog** link comparing the previous and new version tags when both are known. Preserve important limitations and warnings. Use release-specific highlights rather than a generic introduction.
 
